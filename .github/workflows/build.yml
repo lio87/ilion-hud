@@ -192,6 +192,14 @@ jobs:
           if ($runtime.Count -eq 0) { throw "The host is not self-contained: no runtime beside it, so it needs .NET installed." }
           Write-Host "Host runtime present beside it: $($runtime -join ', ')"
 
+          # The host binary actually runs from where it was installed. This is the check that was
+          # missing when the widget said "The ILION host did not start" on the Ally: the package
+          # contained the exe, and nobody had ever started it.
+          $selftest = & $hostExe --selftest
+          Write-Host "host selftest: $selftest"
+          if ($LASTEXITCODE -ne 0) { throw "The host exe failed to run from the package (exit $LASTEXITCODE)" }
+          if ($selftest -notmatch '"ok":true') { throw "The host exe ran but did not report ok" }
+
           # The data the host needs at run time, and the widget's own exe.
           foreach ($needed in @("data\base-congelada.json", "data\catalogo-2.json", "settings.schema.json")) {
             if (-not (Test-Path (Join-Path $hostDir $needed))) { throw "The package is missing Host\$needed" }

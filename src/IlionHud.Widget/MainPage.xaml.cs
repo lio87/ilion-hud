@@ -93,10 +93,12 @@ namespace IlionHud.Widget
                 case VirtualKey.GamepadY:
                     Fire(VerifyAsync);
                     break;
-                case VirtualKey.GamepadLeftShoulder:
+                // LB and RB belong to Game Bar itself (they scroll its widget strip), so tabs move
+                // on the triggers instead.
+                case VirtualKey.GamepadLeftTrigger:
                     ShiftTab(-1);
                     break;
-                case VirtualKey.GamepadRightShoulder:
+                case VirtualKey.GamepadRightTrigger:
                     ShiftTab(1);
                     break;
                 default:
@@ -1078,6 +1080,26 @@ namespace IlionHud.Widget
         private void SetStatus(string message)
         {
             StatusLine.Text = string.IsNullOrEmpty(message) ? "" : message;
+            WriteLog(message);
+        }
+
+        /// <summary>
+        /// Every status line also goes to a file, because a Game Bar widget cannot be screenshotted
+        /// from inside a game by whoever is helping. Path: the package's LocalState folder.
+        /// </summary>
+        private static void WriteLog(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return;
+            try
+            {
+                var folder = Windows.Storage.ApplicationData.Current.LocalFolder.Path;
+                System.IO.File.AppendAllText(System.IO.Path.Combine(folder, "widget.log"),
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + message + Environment.NewLine);
+            }
+            catch
+            {
+                // A log that fails must never break the thing it is logging.
+            }
         }
 
         /// <summary>Runs an async action without ever letting an exception escape as unhandled.</summary>

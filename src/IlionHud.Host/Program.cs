@@ -7,6 +7,17 @@ internal static class Program
     {
         AppPaths.EnsureCreated();
 
+        // Proves the host binary runs from where it was installed, without needing a widget or a
+        // game. CI runs this from the installed package; he can run it too and send the line.
+        if (args.Any(a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase)))
+        {
+            Console.WriteLine("{\"ok\":true,\"host\":\"IlionHud.Host\",\"version\":\"" + Environment.Version +
+                              "\",\"root\":\"" + AppPaths.Root.Replace("\\", "\\\\") +
+                              "\",\"data\":\"" + Directory.Exists(Path.Combine(AppContext.BaseDirectory, "data")) +
+                              "\",\"schema\":\"" + File.Exists(AppPaths.SchemaFile) + "\"}");
+            return 0;
+        }
+
         using var single = new Mutex(true, @"Local\IlionHud.Host", out var isFirst);
         if (!isFirst)
         {

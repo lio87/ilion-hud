@@ -38,8 +38,13 @@
             </StackPanel>
         </Border>
 
-        <!-- tabs: one page per job, D-pad switches with LB / RB -->
-        <Pivot x:Name="Tabs" Grid.Row="1" FontSize="12" Margin="2,0,2,0">
+        <!-- tabs: one page per job, switched with LT / RT because Game Bar keeps LB / RB -->
+        <Pivot x:Name="Tabs" Grid.Row="1" FontSize="10" Margin="0,0,0,0">
+            <Pivot.HeaderTemplate>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}" FontSize="10" Margin="6,0,6,0" />
+                </DataTemplate>
+            </Pivot.HeaderTemplate>
             <PivotItem Header="Upscale">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,2,8,8">
                     <StackPanel x:Name="PanelUpscale" />
@@ -84,7 +89,7 @@
                            Foreground="{StaticResource HudTextBrush}" Text="Reading this game" />
                 <TextBlock FontSize="10" Margin="0,3,0,0" TextWrapping="Wrap"
                            Foreground="{StaticResource HudMutedBrush}"
-                           Text="A select · B close · X refresh · Y verify · LB / RB tab" />
+                           Text="A select · B close · X refresh · Y verify · LT / RT tab" />
             </StackPanel>
         </Border>
 

@@ -29,6 +29,9 @@ namespace IlionHud.Widget.Services
 
         public bool Connected { get { return _connection != null; } }
 
+        /// <summary>The reason the host did not start, in the words Windows used. Shown on screen.</summary>
+        public string LastStartError { get; private set; } = "";
+
         public void Attach(AppServiceConnection connection)
         {
             if (connection == null || _connection != null) return;
@@ -51,7 +54,10 @@ namespace IlionHud.Widget.Services
         public async Task<JsonObject> CallAsync(string command, JsonObject payload, int timeoutMs)
         {
             var connection = await EnsureAsync(25000);
-            if (connection == null) throw new InvalidOperationException("The ILION host did not start.");
+            if (connection == null)
+                throw new InvalidOperationException(LastStartError.Length > 0
+                    ? "The ILION host did not start: " + LastStartError
+                    : "The ILION host did not start.");
 
             var message = new ValueSet();
             message[Protocol.KeyCommand] = command;
@@ -94,18 +100,36 @@ namespace IlionHud.Widget.Services
             var waiting = new TaskCompletionSource<AppServiceConnection>();
             _waiting = waiting;
 
+            LastStartError = "";
             try
             {
                 await Windows.ApplicationModel.FullTrustProcessLauncher.LaunchFullTrustProcessForCurrentAppAsync(Protocol.FullTrustGroup);
             }
-            catch
+            catch (Exception first)
             {
-                // Already running: the launcher throws, but the connection may still arrive.
+                // Say why instead of swallowing it: "did not start" with no reason cost him a test.
+                LastStartError = "launch with group failed: 0x" + first.HResult.ToString("X8") + " " + first.Message;
+                try
+                {
+                    // A build without the parameter group still has a plain launcher.
+                    await Windows.ApplicationModel.FullTrustProcessLauncher.LaunchFullTrustProcessForCurrentAppAsync();
+                    LastStartError = "launch with group failed (0x" + first.HResult.ToString("X8") + "), plain launch worked";
+                }
+                catch (Exception second)
+                {
+                    LastStartError = "launch failed: 0x" + second.HResult.ToString("X8") + " " + second.Message;
+                }
             }
 
             var finished = await Task.WhenAny(waiting.Task, Task.Delay(timeoutMs));
             _waiting = null;
-            return finished == waiting.Task ? waiting.Task.Result : null;
+            if (finished != waiting.Task)
+            {
+                if (LastStartError.Length == 0) LastStartError = "the host started but never connected within " + (timeoutMs / 1000) + "s";
+                return null;
+            }
+            LastStartError = "";
+            return waiting.Task.Result;
         }
 
         private void OnRequestReceived(AppServiceConnection sender, AppServiceRequestReceivedEventArgs args)
