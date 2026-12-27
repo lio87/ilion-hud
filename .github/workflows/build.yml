@@ -210,6 +210,7 @@ jobs:
           Write-Host "host selftest (exit $($selftestRun.ExitCode)): $selftest"
           if ($selftestRun.ExitCode -ne 0) { throw "The host exe failed to run from the package (exit $($selftestRun.ExitCode))" }
           if ($selftest -notmatch '"ok":true') { throw "The host exe ran but did not report ok" }
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Host selftest:** exit $($selftestRun.ExitCode), $($selftest.Trim())"
 
           # The data the host needs at run time, and the widget's own exe.
           foreach ($needed in @("data\base-congelada.json", "data\catalogo-2.json", "settings.schema.json")) {
@@ -221,10 +222,12 @@ jobs:
           # The manifest Windows registered, not the one in the repository: the full-trust extension,
           # the exe it names, the app service and the parameter group the widget asks for by name.
           $registered = (Get-AppxPackageManifest -Package $pkg.PackageFullName).OuterXml
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Installed manifest read:** $($registered.Length) characters"
           foreach ($needed in @('fullTrustProcess', 'Host\\IlionHud.Host.exe', 'com\.ilionhud\.bridge', 'GroupId="Widget"')) {
             if ($registered -notmatch $needed) { throw "The installed manifest is missing: $needed" }
           }
           Write-Host "Installed manifest: full-trust extension, host path, app service and Widget group all present."
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Manifest check:** full-trust extension, host path, app service and Widget group all present."
 
           Write-Host "INSTALL TEST PASSED"
 
