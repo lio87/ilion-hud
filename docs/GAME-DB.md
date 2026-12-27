@@ -30,14 +30,14 @@ own. The seed values come from his two statements (17 W / 60 cap / dynamic MFG o
 | FSR 4 model | `FSR/Fsr4Model` | `3` (INT8 Lite) | the lightest model: the ini says it *"only uses standard shader features so it can run on any GPU"*. FP8 needs RDNA 4 (or RDNA 3 under Linux with the WMMA workaround), so it is out here; INT8 and INT8 RDNA2 do run on this chip, but Lite is the cheapest, which is what "low impact" asks for |
 | Preset | `FSR/Fsr4Preset` | `2` (Balanced) | his "best FPS at least battery without hurting quality much" |
 | Frame gen | `FrameGen/Enabled` | `true` | his chain |
-| FG input | `FrameGen/FGInput` | `dlssg` if the game ships DLSSG, else `upscaler` | the ini's own requirement for `dlssg` |
+| FG input | `FrameGen/FGInput` | `dlssg` if the game ships DLSSG (nvngx_dlssg.dll, sl.interposer.dll or a streamline folder), else `upscaler` | the ini's own requirement for `dlssg`; the host decides this per game when the button is pressed |
 | FG output | `FrameGen/FGOutput` | `xefg` | the base installs `libxess_fg.dll` and `libxell.dll` |
-| Generated frames | `FrameGen/InterpolationCount` | `1` (= 2X, one generated frame) | *"1 = 2X"* in the ini; his "1x gen" |
-| Dynamic MFG | `FrameGen/DynamicMFG` | `true` | his Dec 20 "dynamic mfg" |
-| MFG target | `FrameGen/FramerateTargetDMFG` | `60` | his cap |
-| Drop to 1X when close | `FrameGen/DynamicAllow1X` | `true` | *"Lets Dynamic MFG turn frame generation off when the game alone gets close enough"* - this is the battery lever |
+| Generated frames | `XeFG/InterpolationCount` | `1` (= 2X, one generated frame) | *"1 = 2X"* in the ini, and the key lives in `[XeFG]`; his "1x gen". 3X is one D-pad press away in Frame gen and needs MFG Unlocker |
+| Dynamic MFG | `XeFG/DynamicMFG` | `true` | his Dec 20 "dynamic mfg"; with a 2X ceiling this turns frame gen on and off |
+| MFG target | `XeFG/FramerateTargetDMFG` | `60` | his cap |
+| Drop to 1X when close | `XeFG/DynamicAllow1X` | `true` | *"Lets Dynamic MFG turn frame generation off when the game alone gets close enough"* - this is the battery lever |
 | Frame cap | `Framerate/FramerateLimit` | `60` | his cap |
-| Latency | `fakenvapi/LowLatencyInput`, `LowLatencyOutput` | `auto` | the ini's auto already prefers Reflex and falls back to AntiLag 2; forcing `2` would override a game's own Reflex, which is worse |
+| Latency | `fakenvapi/LowLatencyInput`, `LowLatencyOutput`, `UseFakenvapi` | `auto`, `auto`, `true` | the ini's auto already prefers Reflex and falls back to XeLL or AntiLag 2; forcing a number would override a game's own Reflex, which is worse |
 | Power | - | 17 W | **not settable here**: Armoury Crate. The database records it, the widget shows it as a reminder, and never claims to set it |
 
 `4.1.2l-lossy` is not an ini value. It is a shader-override build that ILION ships as the

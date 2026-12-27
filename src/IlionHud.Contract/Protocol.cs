@@ -14,7 +14,7 @@ namespace IlionHud.Contract
         public const string FullTrustGroup = "Widget";
 
         /// <summary>Bumped when a payload shape changes; the widget refuses a host it does not understand.</summary>
-        public const int Version = 1;
+        public const int Version = 2;
 
         // ValueSet keys
         public const string KeyCommand = "cmd";
@@ -30,6 +30,12 @@ namespace IlionHud.Contract
         public const string CmdInstall = "install";
         public const string CmdRollback = "rollback";
         public const string CmdOpenLogFolder = "openlog";
+        public const string CmdApplyBest = "best";
+        public const string CmdProfiles = "profiles";
+        public const string CmdSaveProfile = "saveprofile";
+        public const string CmdApplyProfile = "applyprofile";
+        public const string CmdDeleteProfile = "delprofile";
+        public const string CmdZipLogs = "ziplogs";
 
         // host -> widget (fire-and-forget notice; the widget answers with an empty ok)
         public const string CmdEvent = "event";

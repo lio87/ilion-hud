@@ -178,6 +178,24 @@ internal sealed class Bridge
                 return _backend.SetSetting(id, value);
             }
 
+            case Protocol.CmdApplyBest:
+                return _backend.ApplyBest();
+
+            case Protocol.CmdProfiles:
+                return _backend.Profiles();
+
+            case Protocol.CmdSaveProfile:
+                return _backend.SaveProfile(args?["name"]?.GetValue<string>());
+
+            case Protocol.CmdApplyProfile:
+                return _backend.ApplyProfile(args?["id"]?.GetValue<string>());
+
+            case Protocol.CmdDeleteProfile:
+                return _backend.DeleteProfile(args?["id"]?.GetValue<string>());
+
+            case Protocol.CmdZipLogs:
+                return _backend.ZipLogs();
+
             case Protocol.CmdOpenLogFolder:
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {

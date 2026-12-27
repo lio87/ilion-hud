@@ -60,6 +60,11 @@
                     <StackPanel x:Name="PanelVerify" />
                 </ScrollViewer>
             </PivotItem>
+            <PivotItem Header="Setup">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,2,8,8">
+                    <StackPanel x:Name="PanelSetup" />
+                </ScrollViewer>
+            </PivotItem>
         </Pivot>
 
         <!-- footer: what just happened, and the controller map -->

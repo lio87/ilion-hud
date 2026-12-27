@@ -16,6 +16,10 @@ public sealed class IlionBackend : IDisposable
     private readonly SettingsSchema _schema;
     private readonly GpuArch? _gpu;
 
+    private readonly PerfLog _log;
+    private volatile string _logGame = "";
+    private volatile string _logProfile = "default";
+
     private LibraryScan? _scan;
     private DateTime _scannedAt = DateTime.MinValue;
     private bool _installing;
@@ -40,6 +44,8 @@ public sealed class IlionBackend : IDisposable
         _engine = new SetupEngine(AppPaths.EngineData, _http, baseManifest, catalog.Catalog);
 
         Log.Info($"Backend ready. GPU arch {_gpu?.Id ?? "unknown"}, catalog {CatalogOrigin}, ILION base {baseManifest.Engine.Version}.");
+
+        _log = new PerfLog(() => _logGame, () => _logProfile);
     }
 
     // ------------------------------------------------------------------ status
@@ -49,6 +55,7 @@ public sealed class IlionBackend : IDisposable
         var scan = Scan(false);
         var running = GameLocator.Detect(scan);
         var game = running?.Game ?? LastGame(scan);
+        if (game is not null) _logGame = game.Name;
 
         var json = new JsonObject
         {
@@ -315,6 +322,217 @@ public sealed class IlionBackend : IDisposable
         }
     }
 
+    // ------------------------------------------------------------------ best for Z1E
+
+    /// <summary>
+    /// Writes the best-for-Z1E set into this game's OptiScaler.ini, creating keys OptiScaler
+    /// knows about but the file does not carry yet. Returns what changed, so the HUD can say so.
+    /// </summary>
+    public JsonObject ApplyBest()
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null) return Fail("No game selected.");
+        if (exeDir is null) return Fail("No game folder.");
+
+        var path = Path.Combine(exeDir, "OptiScaler.ini");
+        var ini = IniFile.Load(path);
+        if (ini is null) return Fail("This game has no OptiScaler.ini yet. Install ILION first.");
+
+        // FGInput depends on the game: dlssg needs Streamline and nvngx_dlssg, so it is only used
+        // when the game actually ships them. Otherwise the upscaler's own output feeds frame gen.
+        var fgInput = HasDlssg(exeDir) ? BestZ1E.DllsgInput : BestZ1E.UpscalerInput;
+
+        var changed = new List<string>();
+        foreach (var pair in BestZ1E.Map(fgInput))
+        {
+            var cut = pair.Key.IndexOf('/');
+            if (cut <= 0) continue;
+            if (ini.Set(pair.Key.Substring(0, cut), pair.Key.Substring(cut + 1), pair.Value, createIfMissing: true))
+                changed.Add(pair.Key);
+        }
+
+        if (changed.Count > 0) ini.Save(path);
+
+        var store = ProfileFiles.Load(SetupEngine.GameId(game));
+        store.Active = "default";
+        ProfileFiles.Save(store);
+        _logProfile = "Default (best for Z1E)";
+
+        Log.Info($"Best for Z1E applied to {game.Name}: {changed.Count} key(s) written.");
+
+        var written = new JsonArray();
+        foreach (var key in changed) written.Add(JsonValue.Create(key));
+
+        // XeFG needs these two libraries next to the game or in OptiScaler\.
+        var missing = new JsonArray();
+        foreach (var dll in new[] { "libxess_fg.dll", "libxell.dll" })
+        {
+            var beside = File.Exists(Path.Combine(exeDir, dll));
+            var nested = File.Exists(Path.Combine(exeDir, "OptiScaler", dll));
+            if (!beside && !nested) missing.Add(JsonValue.Create(dll));
+        }
+
+        return Ok(new JsonObject
+        {
+            ["changed"] = written,
+            ["count"] = changed.Count,
+            ["restart"] = changed.Count > 0,
+            ["missingDlls"] = missing,
+            ["fgInput"] = fgInput,
+            ["unlocker"] = "The 3X ceiling needs MFG Unlocker; without it OptiScaler stays at 2X.",
+            ["message"] = changed.Count == 0
+                ? "Already the Z1E setup."
+                : $"Z1E setup written ({changed.Count} keys). Restart the game to apply it.",
+        });
+    }
+
+    // ------------------------------------------------------------------ profiles
+
+    public JsonObject Profiles()
+    {
+        var game = CurrentGame(out _);
+        if (game is null) return Fail("No game selected.");
+
+        var id = SetupEngine.GameId(game);
+        var store = ProfileFiles.Load(id);
+
+        var array = new JsonArray();
+        foreach (var profile in store.Profiles)
+        {
+            array.Add(new JsonObject
+            {
+                ["id"] = profile.Id,
+                ["name"] = profile.Name,
+                ["basedOn"] = profile.BasedOn,
+                ["updated"] = profile.Updated,
+                ["keys"] = profile.Settings.Count,
+                ["active"] = profile.Id == store.Active,
+            });
+        }
+
+        return Ok(new JsonObject { ["game"] = id, ["active"] = store.Active, ["profiles"] = array });
+    }
+
+    /// <summary>Copies what is in the game's ini now into a new profile that starts from the active one.</summary>
+    public JsonObject SaveProfile(string? name)
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null) return Fail("No game selected.");
+        if (exeDir is null) return Fail("No game folder.");
+
+        var path = Path.Combine(exeDir, "OptiScaler.ini");
+        var ini = IniFile.Load(path);
+        if (ini is null) return Fail("This game has no OptiScaler.ini yet. Install ILION first.");
+
+        var store = ProfileFiles.Load(SetupEngine.GameId(game));
+        var profile = new Profile
+        {
+            Id = ProfileFiles.NewId(),
+            Name = ProfileFiles.NewName(store, name ?? "My config"),
+            BasedOn = store.Active,
+            Updated = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
+        };
+
+        foreach (var entry in BestZ1E.Entries)
+        {
+            var value = ini.Get(entry.Section, entry.Key);
+            if (value is not null) profile.Settings[entry.Section + "/" + entry.Key] = value;
+        }
+
+        foreach (var row in _schema.Rows)
+        {
+            var value = ini.Get(row.Section, row.Key);
+            if (value is not null) profile.Settings[row.Section + "/" + row.Key] = value;
+        }
+
+        store.Profiles.Add(profile);
+        store.Active = profile.Id;
+        ProfileFiles.Save(store);
+        _logProfile = profile.Name;
+
+        return Ok(new JsonObject { ["id"] = profile.Id, ["name"] = profile.Name, ["keys"] = profile.Settings.Count, ["message"] = "Saved profile " + profile.Name + "." });
+    }
+
+    public JsonObject ApplyProfile(string? id)
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null) return Fail("No game selected.");
+        if (exeDir is null) return Fail("No game folder.");
+        if (string.IsNullOrEmpty(id)) return Fail("Which profile?");
+
+        var path = Path.Combine(exeDir, "OptiScaler.ini");
+        var ini = IniFile.Load(path);
+        if (ini is null) return Fail("This game has no OptiScaler.ini yet. Install ILION first.");
+
+        var store = ProfileFiles.Load(SetupEngine.GameId(game));
+        var profile = store.Profiles.FirstOrDefault(p => p.Id == id);
+        if (profile is null) return Fail("That profile is gone.");
+
+        var changed = 0;
+        foreach (var pair in profile.Settings)
+        {
+            var cut = pair.Key.IndexOf('/');
+            if (cut <= 0) continue;
+            if (ini.Set(pair.Key.Substring(0, cut), pair.Key.Substring(cut + 1), pair.Value, createIfMissing: true)) changed++;
+        }
+
+        if (changed > 0) ini.Save(path);
+
+        store.Active = profile.Id;
+        ProfileFiles.Save(store);
+        _logProfile = profile.Name;
+
+        return Ok(new JsonObject { ["id"] = profile.Id, ["name"] = profile.Name, ["count"] = changed, ["restart"] = changed > 0, ["message"] = $"Profile {profile.Name} applied ({changed} keys). Restart the game." });
+    }
+
+    public JsonObject DeleteProfile(string? id)
+    {
+        var game = CurrentGame(out _);
+        if (game is null) return Fail("No game selected.");
+        if (id == "default") return Fail("Default cannot be deleted.");
+
+        var store = ProfileFiles.Load(SetupEngine.GameId(game));
+        var profile = store.Profiles.FirstOrDefault(p => p.Id == id);
+        if (profile is null) return Fail("That profile is gone.");
+
+        store.Profiles.Remove(profile);
+        if (store.Active == profile.Id) store.Active = "default";
+        ProfileFiles.Save(store);
+
+        return Ok(new JsonObject { ["message"] = "Deleted " + profile.Name + "." });
+    }
+
+    // ------------------------------------------------------------------ log bundle
+
+    public JsonObject ZipLogs()
+    {
+        try
+        {
+            var zip = PerfLog.ZipLogs();
+            Log.Info("Log bundle: " + zip);
+            return Ok(new JsonObject { ["path"] = zip, ["message"] = "Log bundle saved: " + zip });
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Log bundle failed", ex);
+            return Fail("Could not zip the logs: " + ex.Message);
+        }
+    }
+
+    /// <summary>True when the game ships what the dlssg input needs.</summary>
+    private static bool HasDlssg(string exeDir)
+    {
+        var candidates = new[]
+        {
+            Path.Combine(exeDir, "nvngx_dlssg.dll"),
+            Path.Combine(exeDir, "sl.interposer.dll"),
+            Path.Combine(exeDir, "streamline"),
+            Path.Combine(exeDir, "OptiScaler", "streamline"),
+        };
+
+        return candidates.Any(c => File.Exists(c) || Directory.Exists(c));
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private LibraryGame? CurrentGame(out string? exeDir)
@@ -425,5 +643,9 @@ public sealed class IlionBackend : IDisposable
 
     private static JsonObject Fail(string message) => new() { ["ok"] = false, ["error"] = message };
 
-    public void Dispose() => _http.Dispose();
+    public void Dispose()
+    {
+        try { _log.Dispose(); } catch { }
+        _http.Dispose();
+    }
 }

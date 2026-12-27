@@ -1,0 +1,72 @@
+namespace IlionHud.Host;
+
+/// <summary>
+/// The best-for-Z1E starting point: what the one button writes into a game's OptiScaler.ini, and
+/// what every new profile starts from. These are the values in docs/GAME-DB.md, which is the
+/// approved design, so this file and that document must change together.
+///
+/// Every value is a real key in OptiScaler's own ini, and every value is one the file itself
+/// documents. Nothing here sets power: the 17 W profile is Armoury Crate's, and the HUD never
+/// claims to change it.
+/// </summary>
+public static class BestZ1E
+{
+    public sealed record Entry(string Section, string Key, string Value, string Why);
+
+    /// <summary>
+    /// Order matters only for the report. Values are strings because OptiScaler writes
+    /// "true"/"false"/numbers as text and treats "auto" as a real choice.
+    /// </summary>
+    public static readonly Entry[] Entries =
+    {
+        new("Upscalers", "Dx12Upscaler", "ffx",
+            "FSR 4 through ILION: the only ML upscaler that runs on this chip"),
+
+        new("FSR", "Fsr4Model", "3",
+            "INT8 Lite: the ini says it uses only standard shader features, so it runs on any GPU"),
+        new("FSR", "Fsr4Preset", "2",
+            "Balanced: near native at 900p for less GPU than Quality"),
+
+        new("FrameGen", "Enabled", "true",
+            "Frame gen is the cheapest way to hold 60 on this chip"),
+        new("FrameGen", "FGOutput", "xefg",
+            "XeFG: best pacing on RDNA 3, and the base install brings libxess_fg.dll and libxell.dll"),
+
+        new("XeFG", "InterpolationCount", "1",
+            "1 = 2X in the ini. With dynamic MFG on, this is the multiplier ceiling, so FG turns on and off"),
+        new("XeFG", "DynamicMFG", "true",
+            "Changes the multiplier on the fly instead of dropping quality"),
+        new("XeFG", "FramerateTargetDMFG", "60",
+            "The target he asked for; never above FramerateLimit"),
+        new("XeFG", "DynamicAllow1X", "true",
+            "Lets frame gen switch off when the game alone holds the target: this is the battery lever"),
+        new("XeFG", "ForceBorderless", "true",
+            "XeFG does not run in exclusive fullscreen"),
+
+        new("Framerate", "FramerateLimit", "60",
+            "His cap, and the ceiling Dynamic MFG may not pass"),
+
+        new("fakenvapi", "UseFakenvapi", "true",
+            "Lets Anti-Lag 2 or XeLL stand in for Reflex on a chip without it"),
+        new("fakenvapi", "LowLatencyInput", "auto",
+            "auto keeps the game's own low latency, including its Reflex"),
+        new("fakenvapi", "LowLatencyOutput", "auto",
+            "auto picks the best available translation (XeLL under XeFG); forcing one can override a game's own Reflex"),
+    };
+
+    /// <summary>The frame gen input depends on the game, so the one button decides it at apply time.</summary>
+    public const string DllsgInput = "dlssg";
+    public const string UpscalerInput = "upscaler";
+
+    /// <summary>"Section/Key" to value, which is how profiles store settings.</summary>
+    public static Dictionary<string, string> Map(string fgInput = DllsgInput)
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in Entries) map[entry.Section + "/" + entry.Key] = entry.Value;
+        map["FrameGen/FGInput"] = fgInput;
+        return map;
+    }
+
+    /// <summary>Keys that only the MFG Unlocker plugin reads; without it they change nothing.</summary>
+    public static readonly string[] UnlockerKeys = { "XeFG/XeFGFlipQueue", "XeFG/XeFGSceneChangeThreshold" };
+}

@@ -21,10 +21,11 @@ namespace IlionHud.Widget
     /// </summary>
     public sealed partial class MainPage : Page
     {
-        private const int TabCount = 4;
+        private const int TabCount = 5;
 
         private readonly Dictionary<string, JsonObject> _meta = new Dictionary<string, JsonObject>();
         private readonly List<HudRow> _rows = new List<HudRow>();
+        private readonly Dictionary<string, string> _profileNames = new Dictionary<string, string>();
 
         private bool _busy;
         private string _confirmId;
@@ -184,7 +185,8 @@ namespace IlionHud.Widget
                 case 0: return PanelUpscale;
                 case 1: return PanelFrameGen;
                 case 2: return PanelOverlay;
-                default: return PanelVerify;
+                case 3: return PanelVerify;
+                default: return PanelSetup;
             }
         }
 
@@ -205,6 +207,7 @@ namespace IlionHud.Widget
             {
                 var status = await HostBridge.Current.CallAsync(Protocol.CmdStatus, null, 25000);
                 Render(status);
+                if (status.GetNamedObject("game", null) != null) await LoadProfilesAsync();
                 SetStatus("Ready.");
             }
             catch (Exception ex)
@@ -228,6 +231,7 @@ namespace IlionHud.Widget
                 GameMeta.Text = "Start a game, then reopen this widget";
                 BadgeLine.Text = "Your libraries were scanned; nothing is running.";
                 AddActions();
+                AddSetup();
                 return;
             }
 
@@ -257,6 +261,7 @@ namespace IlionHud.Widget
 
             AddSettings(status.GetNamedArray("settings", null));
             AddActions();
+            AddSetup();
         }
 
         private void AddSettings(JsonArray settings)
@@ -304,6 +309,47 @@ namespace IlionHud.Widget
             }
         }
 
+        private void AddSetup()
+        {
+            AddAction("act:best", "Apply best Z1E setup", "One press: the low-wattage set. Same resolution, same quality target", PanelSetup);
+            AddAction("act:saveprofile", "Save current settings as a profile", "A new profile starts from the one that is active", PanelSetup);
+            AddAction("act:ziplogs", "Save log bundle", "Zips the log folder to your Desktop", PanelSetup);
+        }
+
+        private async Task LoadProfilesAsync()
+        {
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdProfiles, null, 15000);
+                var profiles = result.GetNamedArray("profiles", null);
+                if (profiles == null) return;
+
+                var insertAt = 1;
+                for (uint i = 0; i < profiles.Count; i++)
+                {
+                    var item = profiles.GetObjectAt(i);
+                    var id = item.GetNamedString("id", "");
+                    var name = item.GetNamedString("name", "");
+                    if (id.Length == 0) continue;
+
+                    var active = item.GetNamedBoolean("active", false);
+                    var row = new HudRow { RowId = "prof:" + id, Kind = "action" };
+                    row.SetTitle(name);
+                    row.SetSub(active ? "Active now" : "Press A to apply, restart the game after");
+                    row.SetValue(active ? "ON" : "A");
+                    row.Pressed += OnRowPressed;
+
+                    _profileNames[id] = name;
+                    _rows.Add(row);
+                    PanelSetup.Children.Insert(Math.Min(insertAt++, PanelSetup.Children.Count), row);
+                }
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+        }
+
         private void AddActions()
         {
             AddAction("act:verify", "Verify & repair", "Compare every file with the ILION base", PanelVerify);
@@ -334,6 +380,14 @@ namespace IlionHud.Widget
             if (row.RowId.StartsWith("act:", StringComparison.Ordinal))
             {
                 RunAction(row.RowId.Substring(4));
+                return;
+            }
+
+            if (row.RowId.StartsWith("prof:", StringComparison.Ordinal))
+            {
+                var id = row.RowId.Substring(5);
+                var name = _profileNames.ContainsKey(id) ? _profileNames[id] : "this profile";
+                Confirm("profile " + name, () => ApplyProfileAsync(id, name));
                 return;
             }
 
@@ -428,6 +482,15 @@ namespace IlionHud.Widget
                     break;
                 case "refresh":
                     Fire(RefreshAsync);
+                    break;
+                case "best":
+                    Confirm("apply the best Z1E setup", ApplyBestAsync);
+                    break;
+                case "saveprofile":
+                    Fire(SaveProfileAsync);
+                    break;
+                case "ziplogs":
+                    Fire(ZipLogsAsync);
                     break;
             }
         }
@@ -533,6 +596,93 @@ namespace IlionHud.Widget
             }
         }
 
+        private async Task ApplyBestAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Writing the Z1E setup");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdApplyBest, null, 30000);
+                var message = result.GetNamedString("message", "Done.");
+                var missing = result.GetNamedArray("missingDlls", null);
+                if (missing != null && missing.Count > 0)
+                {
+                    var names = new List<string>();
+                    for (uint i = 0; i < missing.Count; i++) names.Add(missing.GetStringAt(i));
+                    message += " Missing for XeFG: " + string.Join(", ", names) + ".";
+                }
+
+                SetStatus(message);
+                await RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task SaveProfileAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Saving the profile");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdSaveProfile, null, 15000);
+                SetStatus(result.GetNamedString("message", "Saved."));
+                await RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task ApplyProfileAsync(string id, string name)
+        {
+            if (_busy) return;
+            SetBusy(true, "Applying " + name);
+
+            try
+            {
+                var payload = new JsonObject();
+                payload.SetNamedValue("id", JsonValue.CreateStringValue(id));
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdApplyProfile, payload, 30000);
+                SetStatus(result.GetNamedString("message", "Applied."));
+                await RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task ZipLogsAsync()
+        {
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdZipLogs, null, 30000);
+                SetStatus(result.GetNamedString("message", "Log bundle saved."));
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+        }
+
         private async Task OpenLogsAsync()
         {
             try
@@ -574,6 +724,8 @@ namespace IlionHud.Widget
             PanelFrameGen.Children.Clear();
             PanelOverlay.Children.Clear();
             PanelVerify.Children.Clear();
+            PanelSetup.Children.Clear();
+            _profileNames.Clear();
         }
 
         private void SetBusy(bool busy, string message)
