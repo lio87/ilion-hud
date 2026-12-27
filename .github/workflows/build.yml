@@ -4,6 +4,10 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Docs and design renders do not need a package build.
+    paths-ignore:
+      - 'docs/**'
+      - '**.md'
 
 jobs:
   msix:
