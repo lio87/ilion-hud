@@ -1118,7 +1118,7 @@ namespace IlionHud.Widget
             text.AppendLine("Xbox Ally X report");
             try
             {
-                var v = Package.Current.Id.Version;
+                var v = Windows.ApplicationModel.Package.Current.Id.Version;
                 text.AppendLine("version " + v.Major + "." + v.Minor + "." + v.Build + "." + v.Revision);
             }
             catch { text.AppendLine("version unknown"); }
