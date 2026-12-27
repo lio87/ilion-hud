@@ -201,9 +201,14 @@ jobs:
           $copy = Join-Path $env:TEMP "xax-host-selftest"
           Remove-Item $copy -Recurse -Force -ErrorAction SilentlyContinue
           Copy-Item $hostDir $copy -Recurse
-          $selftest = & (Join-Path $copy "IlionHud.Host.exe") --selftest
-          Write-Host "host selftest: $selftest"
-          if ($LASTEXITCODE -ne 0) { throw "The host exe failed to run from the package (exit $LASTEXITCODE)" }
+          # The host is a windowed exe, so the call operator neither waits nor captures: it needs
+          # Start-Process with a redirected stdout, exactly like the setup file above.
+          $selftestFile = Join-Path $env:TEMP "host-selftest.txt"
+          $selftestRun = Start-Process -FilePath (Join-Path $copy "IlionHud.Host.exe") -ArgumentList "--selftest" `
+            -Wait -PassThru -NoNewWindow -RedirectStandardOutput $selftestFile
+          $selftest = if (Test-Path $selftestFile) { Get-Content $selftestFile -Raw } else { "" }
+          Write-Host "host selftest (exit $($selftestRun.ExitCode)): $selftest"
+          if ($selftestRun.ExitCode -ne 0) { throw "The host exe failed to run from the package (exit $($selftestRun.ExitCode))" }
           if ($selftest -notmatch '"ok":true') { throw "The host exe ran but did not report ok" }
 
           # The data the host needs at run time, and the widget's own exe.
