@@ -150,6 +150,19 @@ public sealed class IlionBackend : IDisposable
             };
         }
 
+        // What the OptiScaler wiki lists for this game, as facts and a link.
+        var note = GameNotes.Find(game.Name);
+        if (note is not null)
+        {
+            json["gameNote"] = new JsonObject
+            {
+                ["text"] = GameNotes.Describe(note),
+                ["compatibility"] = note.Compatibility,
+                ["source"] = note.Source,
+                ["checked"] = note.Checked,
+            };
+        }
+
         // What Windows recorded about the last crash of this game, and the config copies we kept.
         var exeName = Path.GetFileName(running?.ExePath ?? game.Executable ?? "");
         var crash = CrashReports.Find(exeName, TimeSpan.FromDays(7));

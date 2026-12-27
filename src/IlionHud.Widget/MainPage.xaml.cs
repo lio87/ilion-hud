@@ -273,6 +273,7 @@ namespace IlionHud.Widget
             AddOldOptiscaler(status);
             AddOldBackups(status);
             AddCrash(status);
+            AddGameNote(status);
         }
 
         private void AddSettings(JsonArray settings)
@@ -366,6 +367,15 @@ namespace IlionHud.Widget
             var newest = backups.GetObjectAt(0);
             AddAction("act:restoreold", "Put the saved OptiScaler back",
                 newest.GetNamedString("when", "") + " · " + newest.GetNamedNumber("files", 0) + " files saved", PanelSetup);
+        }
+
+        private void AddGameNote(JsonObject status)
+        {
+            var note = status.GetNamedObject("gameNote", null);
+            if (note == null) return;
+
+            AddInfo("What the OptiScaler wiki lists", note.GetNamedString("text", "") +
+                " (" + note.GetNamedString("source", "") + ", read " + note.GetNamedString("checked", "") + ")");
         }
 
         private void AddCrash(JsonObject status)

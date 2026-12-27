@@ -1,0 +1,1797 @@
+{
+ "note": "Facts taken from the OptiScaler wiki compatibility list on 2026-12-27: each game's status, its inputs, whether OptiPatcher is listed, and which kind of problem the wiki mentions. The wording here is ours; the wiki text is not copied. OptiScaler is GPL-3.0, so this file carries facts and a link, not its content.",
+ "categories": {
+  "crash": "the wiki reports a crash or hang with some settings",
+  "ue-tweaks": "needs Unreal Engine ini tweaks to avoid a crash",
+  "dx12": "must be launched in DX12",
+  "fg-output": "frame generation output is reported as crashing",
+  "flicker": "FSR 4 needs a non-linear input setting to avoid flicker",
+  "spoofing": "the wiki recommends turning GPU spoofing off",
+  "loader-name": "the wiki names a specific loader dll for this game",
+  "online": "online or anti-cheat game: the wiki warns about it",
+  "no-hook": "OptiScaler cannot hook this game"
+ },
+ "games": [
+  {
+   "title": "1666: Amsterdam",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1/4, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "7 Days To Die",
+   "compatibility": "working",
+   "issues": [
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Ad Infinitum",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Alone in the Dark (2024)",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Amid Evil",
+   "compatibility": "working",
+   "issues": [
+    "loader-name"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Aphelion",
+   "compatibility": "working",
+   "issues": [
+    "loader-name"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "A Quiet Place: The Road Ahead",
+   "compatibility": "working",
+   "issues": [
+    "loader-name"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Arcadegeddon",
+   "compatibility": "working",
+   "issues": [
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Arknights: Endfield",
+   "compatibility": "working",
+   "issues": [
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Ascend to ZERO",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "fg-output",
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Assassin's Creed Black Flag Resynced",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Assassin’s Creed Mirage",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Assetto Corsa Competizione",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Assetto Corsa Rally",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "ue-tweaks"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Asterigos: Curse of the Stars",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "FSR2",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Atlas Fallen: Reign Of Sand",
+   "compatibility": "not-working",
+   "issues": [
+    "no-hook"
+   ],
+   "optipatcher": false,
+   "inputs": "",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Automate It: Factory Puzzle",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "FSR3",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Avatar: Frontiers of Pandora",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Batora: Lost Haven",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Black One: Blood Brothers",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Bleak Faith: Forsaken",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Bloodhound",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Blue Protocol: Star Resonance",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Borderlands 4",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Bottle Pilgrim Redux",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Bright Memory",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Bright Memory: Infinite",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR2, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Broken Pieces",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Brothers: A Tale of Two Sons Remake",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Capes",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Car Dealer Simulator",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Caravan SandWitch",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "ue-tweaks"
+   ],
+   "optipatcher": false,
+   "inputs": "FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Celestial Empire",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "ue-tweaks"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Chernobylite",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Chionophile",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Chip 'n Clawz vs The Brainioids",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Cions of Vega",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Cities: Skylines II",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Clair Obscur: Expedition 33",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "flicker"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Clash: Artifacts of Chaos",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "FSR2",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Corsair Cove",
+   "compatibility": "working",
+   "issues": [
+    "loader-name"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1/4",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Crime Boss: Rockay City",
+   "compatibility": "working",
+   "issues": [
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Crimson Oath",
+   "compatibility": "working",
+   "issues": [
+    "fg-output"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1/4, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Daemon x Machina Titanic Scion",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Dawn Break Demo",
+   "compatibility": "working",
+   "issues": [
+    "dx12",
+    "flicker"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "DCS World",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "DDoD",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "fg-output"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1/4",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Deadlink",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Deathbound",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Deathloop",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Death Stranding: Director’s Cut",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Deliver Us Mars",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Diablo II: Resurrected",
+   "compatibility": "working",
+   "issues": [
+    "loader-name"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Dragon Age: The Veilguard",
+   "compatibility": "working",
+   "issues": [
+    "loader-name"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Dragonkin: The Banished",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "ue-tweaks"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Dream Cycle",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Dream Eaters.exe",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Duskfade Demo",
+   "compatibility": "working",
+   "issues": [
+    "fg-output"
+   ],
+   "optipatcher": false,
+   "inputs": "FSR3.1/4",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "EA Sports WRC",
+   "compatibility": "not-working",
+   "issues": [
+    "no-hook",
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Eastern Era",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "ue-tweaks"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Echoes of the End",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "ue-tweaks",
+    "flicker"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Echoes of Yi: Samsara",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Enotria: The Last Song",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Ertugrul of Ulukayin",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "ue-tweaks"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Escape from Tarkov – SPT",
+   "compatibility": "working",
+   "issues": [
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Evil West",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "F1 22",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "F1 24",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "F1 25",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "F1 Manager 2024",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Faraday Protocol",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "FINAL FANTASY VII REBIRTH",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Finnish Cottage Simulator",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "ue-tweaks"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "FixForce",
+   "compatibility": "working",
+   "issues": [
+    "fg-output"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Flipscapes",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Fobia – St. Dinfna Hotel",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Forgive me Father 2",
+   "compatibility": "working",
+   "issues": [
+    "dx12",
+    "flicker"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Frostpunk 2",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1/4, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Frozenheim",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Funko Fusion",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Gangs of Sherwood",
+   "compatibility": "working",
+   "issues": [
+    "dx12",
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Gears of War: Reloaded",
+   "compatibility": "not-working",
+   "issues": [
+    "no-hook",
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Ghostbusters: Spirits Unleashed",
+   "compatibility": "working",
+   "issues": [
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Ghostrunner",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Ghostrunner 2",
+   "compatibility": "working",
+   "issues": [
+    "dx12",
+    "spoofing"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR2, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "GOALS",
+   "compatibility": "working",
+   "issues": [
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Grand Theft Auto: San Andreas – Definitive Edition",
+   "compatibility": "working",
+   "issues": [
+    "dx12",
+    "spoofing"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Grand Theft Auto: Vice City – Definitive Edition",
+   "compatibility": "working",
+   "issues": [
+    "dx12",
+    "spoofing"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Grand Theft Auto III – Definitive Edition",
+   "compatibility": "working",
+   "issues": [
+    "dx12",
+    "spoofing"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Guardians of the Galaxy",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Hell is Us",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "flicker"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Highrise City",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "HITMAN World of Assassination",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Hogwarts Legacy",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Ikonei Island: An Earthlock Adventure",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Infinity Nikki",
+   "compatibility": "working",
+   "issues": [
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Jump Space (formerly Jump Ship)",
+   "compatibility": "working",
+   "issues": [
+    "dx12",
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Jurassic World Evolution 3",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Jusant",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Kena: Bridge of Spirits",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Kiborg",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Kiln",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "spoofing",
+    "loader-name"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Land of the Vikings",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Last Floor",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Last Train Home",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Like A Dragon: Infinite Wealth",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Liminalcore",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Lumina Veil",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "ue-tweaks",
+    "fg-output"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1/4",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Luna Abyss",
+   "compatibility": "working",
+   "issues": [
+    "fg-output"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Lunacy: Saint Rhodes",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Lunar Eclipse",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "fg-output"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Mafia: The Old Country",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "MechWarrior 5: Mercenaries",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "METAL EDEN",
+   "compatibility": "working",
+   "issues": [
+    "ue-tweaks"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "METAL GEAR SOLID DELTA: SNAKE EATER",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Microsoft Flight Simulator 2024",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "MINOS Demo",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Monster Hunter Wilds",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1/4, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Mortal Shell II",
+   "compatibility": "working",
+   "issues": [
+    "ue-tweaks"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1/4",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "MOUSE: P.I. For Hire",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Mr. Photographer - Into The Light",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Necromunda: Hired Gun",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "NINJA GAIDEN 2 Black",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Nioh 3",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "ODDRoom",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Oddsparks: An Automation Adventure",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Of Ash and Steel Demo",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR2.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Online: 404 Demo",
+   "compatibility": "working",
+   "issues": [
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Outcast: A New Beginning",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "over the hill Demo",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Palworld",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Paradise Killer",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "PAYDAY 3",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "POLYARIS Demo",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "FSR3.1/4",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Project: Station Demo",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "fg-output"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Psycho Fear",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Ready or Not",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Redfall",
+   "compatibility": "working",
+   "issues": [
+    "loader-name"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Remothered: Red Nun's Legacy",
+   "compatibility": "working",
+   "issues": [
+    "fg-output",
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1/4",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Revenge of the Savage Planet",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "RoboCop: Rogue City – Unfinished Business",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Romancelvania",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Rune Factory Guardians of Azuma",
+   "compatibility": "working",
+   "issues": [
+    "crash"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Runescape: Dragonwilds",
+   "compatibility": "working",
+   "issues": [
+    "online"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Sands of Aura",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Scathe",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "SCP: Project Pneuma Demo",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "fg-output",
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1/4",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "SCP: Secret Files",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Season: A Letter to the Future",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Senua’s Saga: Hellblade II",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "spoofing"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Shadow Warrior 3",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "SHROT Demo",
+   "compatibility": "working",
+   "issues": [
+    "spoofing"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS, FSR3.1/4",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "SILENT HILL 2 (2024)",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "flicker"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1, XeSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "SILENT HILL f",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS, FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Smile Protocol Demo",
+   "compatibility": "working",
+   "issues": [
+    "crash",
+    "fg-output"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Soulslinger: Envoy of Death",
+   "compatibility": "working",
+   "issues": [
+    "flicker"
+   ],
+   "optipatcher": false,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Soulstice",
+   "compatibility": "working",
+   "issues": [
+    "dx12"
+   ],
+   "optipatcher": true,
+   "inputs": "DLSS",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  },
+  {
+   "title": "Space Engineers 2",
+   "compatibility": "working",
+   "issues": [
+    "loader-name"
+   ],
+   "optipatcher": false,
+   "inputs": "FSR3.1",
+   "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
+   "checked": "2026-12-27"
+  }
+ ]
+}
