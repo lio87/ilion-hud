@@ -38,7 +38,7 @@
     "requires": {
       "FGInput=dlssg": "the game ships Streamline + DLSSG; otherwise the host uses FGInput=upscaler",
       "FGOutput=xefg": "libxess_fg.dll and libxell.dll, which the ILION base installs",
-      "FSR/Fsr4Model=3": "INT8 Lite is the only FSR 4 model an RDNA 3 APU runs"
+      "FSR/Fsr4Model=3": "INT8 Lite is the lightest FSR 4 model (standard shader features only). FP8 needs RDNA 4, so it is not available on this chip; INT8 and INT8 RDNA2 do run here, Lite is the cheapest."
     },
     "warnings": [
       "Never in online games or games with anti-cheat"

@@ -27,7 +27,7 @@ own. The seed values come from his two statements (17 W / 60 cap / dynamic MFG o
 | Field | Key | Value | Where it comes from |
 |---|---|---|---|
 | Upscaler | `Upscalers/Dx12Upscaler` | `ffx` | FSR 4 through ILION |
-| FSR 4 model | `FSR/Fsr4Model` | `3` (INT8 Lite) | the ini: *"INT8 Lite only uses standard shader features so it can run on any GPU"* - on an RDNA 3 APU this is the model that runs at all |
+| FSR 4 model | `FSR/Fsr4Model` | `3` (INT8 Lite) | the lightest model: the ini says it *"only uses standard shader features so it can run on any GPU"*. FP8 needs RDNA 4 (or RDNA 3 under Linux with the WMMA workaround), so it is out here; INT8 and INT8 RDNA2 do run on this chip, but Lite is the cheapest, which is what "low impact" asks for |
 | Preset | `FSR/Fsr4Preset` | `2` (Balanced) | his "best FPS at least battery without hurting quality much" |
 | Frame gen | `FrameGen/Enabled` | `true` | his chain |
 | FG input | `FrameGen/FGInput` | `dlssg` if the game ships DLSSG, else `upscaler` | the ini's own requirement for `dlssg` |
