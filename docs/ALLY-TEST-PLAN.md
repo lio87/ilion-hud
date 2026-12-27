@@ -1,20 +1,23 @@
 # On-device test plan (ROG Ally X)
 
-## 0. Installing on a machine where PowerShell is restricted
+## 0. Installing (two clicks, and a fallback if Windows asks)
 
-No PowerShell needed:
-1. Download the four release files into one folder.
+The release carries the package, the certificate, and the three UWP framework packages it needs.
+
+1. Download **all** the files from the release into one folder.
 2. Double-click `ilionhud.cer` → **Install Certificate** → **Local Machine** → Next →
    **Place all certificates in the following store** → Browse → **Trusted People** → Next → Finish.
-3. Double-click the `.msix`. If Windows still refuses, Settings → System → For developers →
-   turn on installing apps from any source, then double-click the `.msix` again.
+3. Double-click the `.msix`.
+   - If Windows says it needs a framework package, install the three `.appx` files in the same
+     folder first (double-click each), then the `.msix` again. On a machine with the Store these
+     are usually already present, which is why this step is normally skipped.
 
-`install.cmd` is the shortcut when policy is only *restricted* (it passes `-ExecutionPolicy Bypass`).
-It fails when AppLocker or a WDAC policy blocks scripts outright, which is when the route above is
-the only one.
+`install.cmd` does all of it in one go when PowerShell scripts are allowed: it trusts the
+certificate, installs the framework packages, then the app. It fails when AppLocker or a WDAC
+policy blocks scripts, which is when the route above is the one to use.
 
-Run in order. Stop at the first failure and send back the row number: each step tests one
-thing the desktop cannot test.
+Proven on a clean Windows image by CI (run 26): certificate trusted, framework packages installed,
+package registered, host runtime and data files present.
 
 ## 1. It installs
 
