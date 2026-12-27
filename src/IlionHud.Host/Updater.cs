@@ -5,11 +5,11 @@ using System.Text.Json.Nodes;
 namespace IlionHud.Host;
 
 /// <summary>
-/// Updates without a USB drive: ask GitHub for the newest build of this private repo, download its
+/// Updates without a USB drive: ask GitHub for the newest build of this public repository, download its
 /// package and the framework packages it needs, and hand them to Windows to install.
 ///
-/// It uses the key he pasted once (Credential Manager). Without a key it says so and stops; it
-/// never asks for a password, and it never writes the key anywhere.
+/// It needs no account and no key: the repository is public. A key saved by an older build is
+/// still used when it is there, so an install from those builds keeps working.
 /// </summary>
 public static class Updater
 {
@@ -37,8 +37,8 @@ public static class Updater
             {
                 error = response.StatusCode switch
                 {
-                    System.Net.HttpStatusCode.Unauthorized => "GitHub refused the key. It needs Contents: read on this one repository.",
-                    System.Net.HttpStatusCode.NotFound => "This key cannot see the repository.",
+                    System.Net.HttpStatusCode.Unauthorized => "GitHub refused the request. It needs no key: the repository is public.",
+                    System.Net.HttpStatusCode.NotFound => "GitHub has no releases for this repository yet.",
                     _ => $"GitHub answered {(int)response.StatusCode}.",
                 };
                 return null;
@@ -97,7 +97,9 @@ public static class Updater
             {
                 var wanted = asset.Name.EndsWith(".msix", StringComparison.OrdinalIgnoreCase) ||
                              (asset.Name.EndsWith(".appx", StringComparison.OrdinalIgnoreCase) && asset.Name.Contains("x64", StringComparison.OrdinalIgnoreCase)) ||
-                             asset.Name.Equals("ilionhud.cer", StringComparison.OrdinalIgnoreCase);
+                             asset.Name.Equals("ilionhud.cer", StringComparison.OrdinalIgnoreCase) ||
+                             asset.Name.Equals("install.ps1", StringComparison.OrdinalIgnoreCase) ||
+                             asset.Name.Equals("install.cmd", StringComparison.OrdinalIgnoreCase);
                 if (!wanted) continue;
 
                 var target = Path.Combine(DownloadFolder, asset.Name);
@@ -162,7 +164,32 @@ public static class Updater
             }
             catch (Exception ex)
             {
-                Log.Error("Update install failed", ex);
+                // The usual reason: this build was signed with a certificate Windows has not been
+                // told to trust, because every CI run makes its own. The release ships the
+                // certificate and install.ps1 next to the package, so one elevated run fixes it.
+                Log.Error("Update install failed, trying the release's install script", ex);
+                var script = Path.Combine(DownloadFolder, "install.ps1");
+                var cer = files.FirstOrDefault(f => f.EndsWith(".cer", StringComparison.OrdinalIgnoreCase));
+                if (File.Exists(script))
+                {
+                    try
+                    {
+                        var args = "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -MsixPath \"" + msix + "\"";
+                        if (cer is not null) args += " -CerPath \"" + cer + "\"";
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe", args)
+                        {
+                            UseShellExecute = true,
+                            Verb = "runas",
+                            WorkingDirectory = DownloadFolder,
+                        });
+                        report("Windows needs one permission tap: accept it and the update installs. " + ex.Message);
+                        return;
+                    }
+                    catch (Exception inner)
+                    {
+                        Log.Error("Elevated install did not start", inner);
+                    }
+                }
                 report("Windows refused the update: " + ex.Message);
             }
         });

@@ -27,14 +27,38 @@ jobs:
 
       - uses: microsoft/setup-msbuild@v2
 
-      - name: Self-signed certificate
+      # The signing identity has to survive between builds, or an installed copy cannot be updated:
+      # Windows checks the new package against the certificate it trusted the first time. The two
+      # secrets hold the same self-signed PFX every build, so no private key is ever in the repo.
+      # Without them a fresh certificate is made and the widget asks for one permission tap instead.
+      - name: Signing certificate
         shell: pwsh
+        env:
+          ILION_PFX_B64: ${{ secrets.ILION_PFX_B64 }}
+          ILION_PFX_PASSWORD: ${{ secrets.ILION_PFX_PASSWORD }}
         run: ./build/make-cert.ps1
 
       # The package carries its own build number, so the Update tab can tell whether it is behind.
       - name: Stamp the build number
         shell: pwsh
         run: Set-Content -Path src/IlionHud.Host/data/build.txt -Value "${{ github.run_number }}" -NoNewline -Encoding ascii
+
+      # The package version has to move as well, or Windows refuses the new package as "already
+      # installed" and the Update tab can never do its job. 0.1.<run>.0 keeps it valid and ordered.
+      - name: Stamp the package version
+        shell: pwsh
+        run: |
+          $path = "src/IlionHud.Widget/Package.appxmanifest"
+          $text = Get-Content $path -Raw
+          $text = $text -replace 'Version="0\.1\.[0-9]+\.[0-9]+"', 'Version="0.1.${{ github.run_number }}.0"'
+          Set-Content -Path $path -Value $text -NoNewline -Encoding utf8
+          Select-String -Path $path -Pattern 'Version="0\.1\.' | Select-Object -First 1
+
+      # The tests are the guard on the one button: they hold the values in docs/GAME-DB.md, the
+      # ini writer, the profiles, the backup/restore and the crash parser. Run them before the
+      # package so a drift is a red build and not a package nobody can trust.
+      - name: Unit tests
+        run: dotnet test tests/IlionHud.Logic.Tests --configuration Release
 
       - name: Build package
         shell: pwsh
@@ -136,3 +160,32 @@ jobs:
             --title "XAX test build ${{ github.run_number }}" `
             --notes "Test build from commit ${{ github.sha }}. On the Ally: download all four files into one folder, then right-click install.cmd and Run as administrator. It trusts ilionhud.cer for the machine and adds the .msix. docs/BUILD.md has the manual route if scripts are blocked." `
             --prerelease
+
+      # Proof that an installed copy can take an update: bump the version by one, build again with
+      # the same certificate, and install it over the copy the install test left behind. This is the
+      # route the widget's Update tab takes. Not fatal: the package for this build is already
+      # published above, and a failure here is information, not a reason to ship nothing.
+      - name: Update test (this build, then the next version over it)
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $before = Get-AppxPackage -Name IlionHud
+          if (-not $before) { throw "Nothing installed to update." }
+          Write-Host "installed: $($before.Version)"
+
+          $path = "src/IlionHud.Widget/Package.appxmanifest"
+          $next = [int]"${{ github.run_number }}" + 1
+          $text = Get-Content $path -Raw
+          $text = $text -replace 'Version="0\.1\.[0-9]+\.[0-9]+"', "Version=`"0.1.$next.0`""
+          Set-Content -Path $path -Value $text -NoNewline -Encoding utf8
+
+          ./build/build.ps1 -Configuration Release -Sign
+          $new = Get-ChildItem -Path AppPackages -Recurse -Filter *.msix | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          Write-Host "updating with $($new.Name)"
+          Add-AppxPackage -Path $new.FullName -ForceUpdateFromAnyVersion -ErrorAction Stop
+
+          $after = Get-AppxPackage -Name IlionHud
+          Write-Host "now: $($after.Version)"
+          if ([version]$after.Version -le [version]$before.Version) { throw "The version did not move: the update did not take." }
+          Write-Host "UPDATE TEST PASSED: $($before.Version) -> $($after.Version) in place, same certificate."
