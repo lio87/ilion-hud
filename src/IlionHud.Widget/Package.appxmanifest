@@ -16,7 +16,7 @@
   <mp:PhoneIdentity PhoneProductId="9c4a1f60-6d21-4a8e-9a1f-2c7b5e3d4a01" PhonePublisherId="00000000-0000-0000-0000-000000000000" />
 
   <Properties>
-    <DisplayName>ILION HUD</DisplayName>
+    <DisplayName>Xbox Ally X</DisplayName>
     <PublisherDisplayName>Lyes Saouli</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -34,8 +34,8 @@
       Executable="$targetnametoken$.exe"
       EntryPoint="IlionHud.Widget.App">
       <uap:VisualElements
-        DisplayName="ILION HUD"
-        Description="Install and control OptiScaler ILION from Xbox Game Bar"
+        DisplayName="Xbox Ally X"
+        Description="XAX: one button for the best Z1E setup, and control of ILION in the game"
         BackgroundColor="#0B0F10"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png"
@@ -51,8 +51,8 @@
         <uap3:Extension Category="windows.appExtension">
           <uap3:AppExtension Name="microsoft.gameBarUIExtension"
                              Id="IlionHud"
-                             DisplayName="ILION HUD"
-                             Description="Install and control OptiScaler ILION"
+                             DisplayName="Xbox Ally X"
+                             Description="XAX: one button for the best Z1E setup, and control of ILION"
                              PublicFolder="GameBar">
             <uap3:Properties>
               <GameBarWidget Type="Standard">

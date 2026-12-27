@@ -20,12 +20,12 @@ thing the desktop cannot test.
 
 1. Certificate in **Trusted People**, then double-click the `.msix`. Expect a normal
    install, no "this app package is not signed" error.
-2. Settings → Apps: **ILION HUD** is listed. It has **no Start menu entry** (by design).
+2. Settings → Apps: **Xbox Ally X** is listed. It has **no Start menu entry** (by design).
 
 ## 2. Game Bar sees it
 
 3. Start a game (Steam or Xbox app, anything with a real exe).
-4. Open Game Bar in Xbox full screen mode. **ILION HUD** is in the widgets list.
+4. Open Game Bar in Xbox full screen mode. **Xbox Ally X** is in the widgets list.
 5. Open it. Expect the header to show the game name and "ILION is not installed".
    - If it says "No game found", the game's exe was not matched to a library: this is the
      `GameLocator` check, and it needs the exe path.

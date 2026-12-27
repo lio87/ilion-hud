@@ -32,7 +32,7 @@ internal sealed class Bridge
         }
         catch (Exception ex)
         {
-            Log.Error("This process is not running inside the ILION HUD package, so it cannot reach the widget.", ex);
+            Log.Error("This process is not running inside the Xbox Ally X package, so it cannot reach the widget.", ex);
             return 3;
         }
 

@@ -68,4 +68,4 @@ No admin shell, no script execution policy involved.
 ## After it installs
 
 Open Game Bar (Armoury Crate button on the Ally X, not an Xbox button), open the widgets
-list, pick **ILION HUD**. See `docs/ALLY-TEST-PLAN.md`.
+list, pick **Xbox Ally X**. See `docs/ALLY-TEST-PLAN.md`.
