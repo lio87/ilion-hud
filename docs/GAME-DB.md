@@ -37,7 +37,7 @@ own. The seed values come from his two statements (17 W / 60 cap / dynamic MFG o
 | MFG target | `XeFG/FramerateTargetDMFG` | `60` | his cap |
 | Drop to 1X when close | `XeFG/DynamicAllow1X` | `true` | *"Lets Dynamic MFG turn frame generation off when the game alone gets close enough"* - this is the battery lever |
 | Frame cap | `Framerate/FramerateLimit` | `60` | his cap |
-| Latency | `fakenvapi/LowLatencyInput`, `LowLatencyOutput`, `UseFakenvapi` | `auto`, `auto`, `true` | the ini's auto already prefers Reflex and falls back to XeLL or AntiLag 2; forcing a number would override a game's own Reflex, which is worse |
+| Latency | `fakenvapi/LowLatencyInput`, `LowLatencyOutput`, `UseFakenvapi` | `auto`, `auto`, `true` | ILION's own `ilion_info.h`: with XeFG, OptiScaler selects **XeLL** and Anti-Lag 2 is not the one in play. `auto` leaves the game's input alone and translates the output to what the setup actually uses; forcing a number would override a game's own Reflex, which is worse |
 | Power | - | 17 W | **not settable here**: Armoury Crate. The database records it, the widget shows it as a reminder, and never claims to set it |
 
 `4.1.2l-lossy` is not an ini value. It is a shader-override build that ILION ships as the

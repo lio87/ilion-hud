@@ -47,11 +47,11 @@ public static class BestZ1E
             "His cap, and the ceiling Dynamic MFG may not pass"),
 
         new("fakenvapi", "UseFakenvapi", "true",
-            "Lets Anti-Lag 2 or XeLL stand in for Reflex on a chip without it"),
+            "ILION's own ilion_info.h: with XeFG the output is XeLL, and fakenvapi is what lets it stand in for Reflex"),
         new("fakenvapi", "LowLatencyInput", "auto",
-            "auto keeps the game's own low latency, including its Reflex"),
+            "auto keeps the game's own low latency input instead of overriding it"),
         new("fakenvapi", "LowLatencyOutput", "auto",
-            "auto picks the best available translation (XeLL under XeFG); forcing one can override a game's own Reflex"),
+            "auto picks what the setup actually uses: XeLL with XeFG (Anti-Lag 2 is not the one in play there), Anti-Lag 2 when the game's own FSR-FG reports through it"),
     };
 
     /// <summary>The frame gen input depends on the game, so the one button decides it at apply time.</summary>

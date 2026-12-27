@@ -365,6 +365,9 @@ public sealed class IlionBackend : IDisposable
         var ini = IniFile.Load(path);
         if (ini is null) return Fail("This game has no OptiScaler.ini yet. Install ILION first.");
 
+        var safety = AntiCheat.Scan(exeDir);
+        var installed = SetupEngine.InstalledIlion(exeDir);
+
         // FGInput depends on the game: dlssg needs Streamline and nvngx_dlssg, so it is only used
         // when the game actually ships them. Otherwise the upscaler's own output feeds frame gen.
         var fgInput = HasDlssg(exeDir) ? BestZ1E.DllsgInput : BestZ1E.UpscalerInput;
@@ -387,6 +390,20 @@ public sealed class IlionBackend : IDisposable
 
         Log.Info($"Best for Z1E applied to {game.Name}: {changed.Count} key(s) written.");
 
+        // The two things the ini cannot carry: the frame gen variant and the FSR 4 build.
+        var parts = new JsonArray();
+        if (installed is not null && !safety.Protected)
+        {
+            parts.Add(MessageOf(EnsureMfgUnlocker(game, exeDir)));
+            parts.Add(MessageOf(AddLiteLossy()));
+        }
+        else
+        {
+            parts.Add(installed is null
+                ? "Install ILION first: the Unlocker and Lite Lossy go into its folders."
+                : "Anti-cheat game: nothing else was installed.");
+        }
+
         var written = new JsonArray();
         foreach (var key in changed) written.Add(JsonValue.Create(key));
 
@@ -407,6 +424,7 @@ public sealed class IlionBackend : IDisposable
             ["missingDlls"] = missing,
             ["fgInput"] = fgInput,
             ["unlocker"] = "The 3X ceiling needs MFG Unlocker; without it OptiScaler stays at 2X.",
+            ["extras"] = parts,
             ["message"] = changed.Count == 0
                 ? "Already the Z1E setup."
                 : $"Z1E setup written ({changed.Count} keys). Restart the game to apply it.",
@@ -690,6 +708,64 @@ public sealed class IlionBackend : IDisposable
         {
             try { if (File.Exists(temp)) File.Delete(temp); } catch { }
         }
+    }
+
+    /// <summary>
+    /// MFG-Unlocker through ILION's own engine: it is a catalog mod (mfg-unlocker v1.7.0, marked
+    /// stable and recommended for RDNA 3), installed by ILION's recipe with its published SHA-256
+    /// and its Intel dependencies, into OptiScaler\plugins\XeMFG. Nothing here re-implements it.
+    /// </summary>
+    private JsonObject EnsureMfgUnlocker(LibraryGame game, string exeDir)
+    {
+        try
+        {
+            if (UnlockerPresent(exeDir))
+                return Ok(new JsonObject { ["message"] = "MFG Unlocker already installed." });
+
+            var mod = ModInstaller.Known.FirstOrDefault(m => m.Name.Equals("MFG-Unlocker", StringComparison.OrdinalIgnoreCase));
+            if (mod is null) return Fail("This build has no MFG-Unlocker recipe.");
+
+            var roots = Scan(true).Games.Select(g => g.Root).Where(Directory.Exists).ToArray();
+            var requests = new[] { new BatchRequest(mod) };
+
+            var result = ModBatch.RunAsync(_engine.Installer, _engine.Operations, _engine.Updates,
+                SetupEngine.GameId(game), exeDir, requests, roots, null, CancellationToken.None).GetAwaiter().GetResult();
+
+            if (UnlockerPresent(exeDir))
+                return Ok(new JsonObject { ["message"] = "MFG Unlocker installed through ILION." });
+
+            var error = result.Failed.Length > 0 ? result.Failed[0].Error : "ILION did not finish the install.";
+            return Fail("MFG Unlocker: " + error);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("MFG Unlocker install failed", ex);
+            return Fail("MFG Unlocker: " + ex.Message);
+        }
+    }
+
+    /// <summary>ILION's own marker for the mod: any MFGUnlocker.asi under the XeMFG plugin folder.</summary>
+    private static bool UnlockerPresent(string exeDir)
+    {
+        try
+        {
+            var plugins = Path.Combine(exeDir, "OptiScaler", "plugins", "XeMFG");
+            return Directory.Exists(plugins)
+                   && Directory.EnumerateFiles(plugins, "MFGUnlocker.asi", SearchOption.AllDirectories).Any();
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static string MessageOf(JsonObject result)
+    {
+        if (result["ok"]?.GetValue<bool>() != true) return result["error"]?.GetValue<string>() ?? "failed";
+        var json = result["json"]?.GetValue<string>();
+        if (json is null) return "done";
+        try { return JsonNode.Parse(json)?["message"]?.GetValue<string>() ?? "done"; }
+        catch { return "done"; }
     }
 
     // ------------------------------------------------------------------ helpers

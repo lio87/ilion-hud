@@ -642,12 +642,20 @@ namespace IlionHud.Widget
         private async Task ApplyBestAsync()
         {
             if (_busy) return;
-            SetBusy(true, "Writing the Z1E setup");
+            SetBusy(true, "Applying the Z1E setup (downloads on the first run)");
 
             try
             {
-                var result = await HostBridge.Current.CallAsync(Protocol.CmdApplyBest, null, 30000);
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdApplyBest, null, 600000);
                 var message = result.GetNamedString("message", "Done.");
+
+                var extras = result.GetNamedArray("extras", null);
+                if (extras != null)
+                    for (uint i = 0; i < extras.Count; i++)
+                    {
+                        var line = extras.GetStringAt(i);
+                        if (line.Length > 0) message += " " + line;
+                    }
                 var missing = result.GetNamedArray("missingDlls", null);
                 if (missing != null && missing.Count > 0)
                 {
