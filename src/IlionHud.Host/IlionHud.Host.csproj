@@ -30,6 +30,7 @@
     <Content Include="$(IlionSetupDir)\Setup\Assets\clave-publica.txt" Link="data\clave-publica.txt" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="settings.schema.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="data\game-notes.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="data\build.txt" CopyToOutputDirectory="PreserveNewest" Condition="Exists('data\build.txt')" />
   </ItemGroup>
 
   <Target Name="CheckIlionSubmodule" BeforeTargets="ResolveProjectReferences">

@@ -31,6 +31,11 @@ jobs:
         shell: pwsh
         run: ./build/make-cert.ps1
 
+      # The package carries its own build number, so the Update tab can tell whether it is behind.
+      - name: Stamp the build number
+        shell: pwsh
+        run: Set-Content -Path src/IlionHud.Host/data/build.txt -Value "${{ github.run_number }}" -NoNewline -Encoding ascii
+
       - name: Build package
         shell: pwsh
         run: ./build/build.ps1 -Configuration Release -Sign

@@ -24,6 +24,7 @@ public sealed class IlionBackend : IDisposable
     private const string LossyDllSha = "29785bbb18e2f32a5574138b635ff7ace8dd3c4d1eebe469036d9e6e3343b8db";
 
     private List<string>? _pendingUpdate;
+    private DateTime _lastUpdateCheck = DateTime.MinValue;
     private readonly PerfLog _log;
     private volatile string _logGame = "";
     private volatile string _logProfile = "default";
@@ -64,6 +65,7 @@ public sealed class IlionBackend : IDisposable
         var running = GameLocator.Detect(scan);
         var game = running?.Game ?? LastGame(scan);
         if (game is not null) _logGame = game.Name;
+        MaybeAutoUpdate(scan, running);
 
         var json = new JsonObject
         {
@@ -1094,6 +1096,60 @@ public sealed class IlionBackend : IDisposable
             return Fail("Could not save the key: " + error);
 
         return Ok(new JsonObject { ["saved"] = true, ["message"] = "Key saved in Windows Credential Manager, not in the app." });
+    }
+
+    /// <summary>
+    /// Called when the widget opens. Checks at most once every half hour, only when no game is
+    /// running and nothing is being written, and updates itself when the published build is newer.
+    /// </summary>
+    private void MaybeAutoUpdate(LibraryScan scan, RunningGame? running)
+    {
+        if (running is not null) return;
+        if (_installing || _pendingUpdate is not null) return;
+        if (!CredentialStore.HasToken) return;
+        if (DateTime.UtcNow - _lastUpdateCheck < TimeSpan.FromMinutes(30)) return;
+
+        _lastUpdateCheck = DateTime.UtcNow;
+
+        Task.Run(() =>
+        {
+            try
+            {
+                var token = CredentialStore.Read();
+                if (string.IsNullOrEmpty(token)) return;
+
+                var release = Updater.Latest(token, out var error);
+                if (release is null)
+                {
+                    Log.Info("Auto update check: " + (error ?? "no release"));
+                    return;
+                }
+
+                var local = Updater.LocalBuild;
+                if (local <= 0 || release.Build <= local)
+                {
+                    Log.Info($"Auto update check: {release.Tag} published, this build is {local}.");
+                    return;
+                }
+
+                // No game may be running at the moment we start the install either.
+                if (GameLocator.Detect(Scan(false)) is not null) return;
+
+                var files = Updater.Download(release, token, out var downloadError);
+                if (files.Count == 0)
+                {
+                    Log.Warn("Auto update download failed: " + downloadError);
+                    return;
+                }
+
+                Notice?.Invoke(new JsonObject { ["kind"] = "update", ["message"] = $"Updating to {release.Tag}. The widget will close." });
+                Updater.InstallInBackground(files, message => Notice?.Invoke(new JsonObject { ["kind"] = "update", ["message"] = message }));
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Auto update check failed: " + ex.Message);
+            }
+        });
     }
 
     public JsonObject UpdateCheck()

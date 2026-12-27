@@ -182,6 +182,24 @@ public static class Updater
         }
     }
 
+    /// <summary>The build number this package was made in, stamped by CI. 0 when it is not stamped.</summary>
+    public static int LocalBuild
+    {
+        get
+        {
+            try
+            {
+                var path = AppPaths.Bundled("build.txt");
+                if (!File.Exists(path)) return 0;
+                return int.TryParse(File.ReadAllText(path).Trim(), out var number) ? number : 0;
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+    }
+
     /// <summary>"build-31" to 31, anything else to 0.</summary>
     public static int BuildNumber(string tag)
     {
