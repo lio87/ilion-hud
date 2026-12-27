@@ -44,6 +44,47 @@ jobs:
             build/ilionhud.cer
           if-no-files-found: error
 
+      # The install test runs the exact steps we give the user, on a clean Windows image.
+      # If a framework package is missing, Add-AppxPackage fails here instead of on his Ally.
+      - name: Install test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $msix = Get-ChildItem -Path AppPackages -Recurse -Filter *.msix | Select-Object -First 1
+          if (-not $msix) { throw "No .msix built" }
+          Write-Host "Package: $($msix.Name) ($([math]::Round($msix.Length/1MB,1)) MB)"
+
+          # Step 1 of the user's instructions: the certificate into Trusted People.
+          Import-Certificate -FilePath build/ilionhud.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+
+          # Step 2: install the package. This fails loudly on a missing framework dependency.
+          Add-AppxPackage -Path $msix.FullName -ErrorAction Stop
+
+          $pkg = Get-AppxPackage -Name IlionHud
+          if (-not $pkg) { throw "The package did not register." }
+          Write-Host "Registered $($pkg.PackageFullName)"
+          Write-Host "Installed at $($pkg.InstallLocation)"
+
+          $hostExe = Join-Path $pkg.InstallLocation "Host\IlionHud.Host.exe"
+          if (-not (Test-Path $hostExe)) { throw "Host\IlionHud.Host.exe is missing from the package." }
+
+          # The host is self-contained, so it must start on a machine with no .NET runtime of its own.
+          $p = Start-Process -FilePath $hostExe -PassThru
+          Start-Sleep -Seconds 6
+          if ($p.HasExited) {
+            Write-Host "Host exited with $($p.ExitCode) (3 means 'not inside the package', which is expected here)"
+            if ($p.ExitCode -ne 3 -and $p.ExitCode -ne 0) { throw "The host failed to start: exit code $($p.ExitCode)" }
+          } else {
+            Stop-Process -Id $p.Id -Force
+            Write-Host "Host stayed running"
+          }
+
+          $log = Join-Path $env:LOCALAPPDATA "IlionHud\logs"
+          if (-not (Test-Path $log)) { throw "The host wrote no log, so it did not get as far as starting." }
+          Get-ChildItem $log | ForEach-Object { Write-Host "log: $($_.Name) $($_.Length) bytes" }
+
+          Write-Host "INSTALL TEST PASSED"
+
       # A release gives one link that opens on the Ally without a GitHub login dance
       # through the Actions tab, and keeps every test build addressable by number.
       - name: Publish the test build
