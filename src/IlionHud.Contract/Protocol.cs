@@ -36,6 +36,7 @@ namespace IlionHud.Contract
         public const string CmdApplyProfile = "applyprofile";
         public const string CmdDeleteProfile = "delprofile";
         public const string CmdZipLogs = "ziplogs";
+        public const string CmdAddLossy = "addlossy";
 
         // host -> widget (fire-and-forget notice; the widget answers with an empty ok)
         public const string CmdEvent = "event";

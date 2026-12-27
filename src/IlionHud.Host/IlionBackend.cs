@@ -1,3 +1,5 @@
+using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using Ilion.Client;
 using Ilion.Setup;
@@ -15,6 +17,11 @@ public sealed class IlionBackend : IDisposable
     private readonly ArchTable _arch;
     private readonly SettingsSchema _schema;
     private readonly GpuArch? _gpu;
+
+    // The author's own release and his published hashes (SHA256SUMS in the same release).
+    private const string LossyZipUrl = "https://github.com/zgauthier2000/fsr4-shader-performance-overrides/releases/download/dll-2026-11-22/fsr4.1.2-igpu-cyboman-rdna3-2026-11-22.zip";
+    private const string LossyZipSha = "d56a5c473b33ad7197beb52a09ee6a664abe6d84c29044068564c27962912e7d";
+    private const string LossyDllSha = "29785bbb18e2f32a5574138b635ff7ace8dd3c4d1eebe469036d9e6e3343b8db";
 
     private readonly PerfLog _log;
     private volatile string _logGame = "";
@@ -595,6 +602,94 @@ public sealed class IlionBackend : IDisposable
         }
 
         return list;
+    }
+
+    // ------------------------------------------------------------------ FSR 4 Lite lossy
+
+    /// <summary>
+    /// zgauthier2000's 4.1.2l-lossy build, from the author's own release, into the folder ILION
+    /// reads its FSR 4 variants from. Nothing is bundled with this widget: it is fetched when the
+    /// user asks, checked against the author's published SHA-256, and then ILION lists it.
+    ///
+    /// Offline games only. The build changes the picture and the author's own WARNING says not to
+    /// use it online, so an anti-cheat game is refused here rather than warned about.
+    /// </summary>
+    public JsonObject AddLiteLossy()
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null) return Fail("No game selected.");
+        if (exeDir is null) return Fail("No game folder.");
+
+        var safety = AntiCheat.Scan(exeDir);
+        if (safety.Protected) return Fail(safety.Problem ?? "This game is protected by anti-cheat, so nothing is written.");
+
+        if (SetupEngine.InstalledIlion(exeDir) is null)
+            return Fail("Install ILION in this game first; the build goes into its variant folder.");
+
+        var target = Path.Combine(exeDir, "ILION", "Escaladores", "FSR4", "4.1.2l-lossy");
+        var temp = Path.Combine(Path.GetTempPath(), "ilion-hud-fsr4l-lossy.zip");
+
+        try
+        {
+            Log.Info("Fetching the FSR 4 Lite lossy build from " + LossyZipUrl);
+
+            using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) })
+            using (var response = http.GetAsync(LossyZipUrl, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
+            {
+                if (!response.IsSuccessStatusCode)
+                    return Fail($"The author's release answered {(int)response.StatusCode}. Nothing was written.");
+
+                using var file = File.Create(temp);
+                response.Content.CopyToAsync(file).GetAwaiter().GetResult();
+            }
+
+            string zipHash;
+            using (var stream = File.OpenRead(temp)) zipHash = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+
+            if (!zipHash.Equals(LossyZipSha, StringComparison.OrdinalIgnoreCase))
+                return Fail("The download does not match the author's SHA-256, so nothing was written. Try again later.");
+
+            Directory.CreateDirectory(target);
+
+            using (var archive = ZipFile.OpenRead(temp))
+            {
+                foreach (var name in new[] { "4.1.2l-lossy/amd_fidelityfx_upscaler_dx12.dll", "4.1.2l-lossy/WARNING.txt", "NOTICE.md" })
+                {
+                    var entry = archive.GetEntry(name);
+                    if (entry is null) continue;
+                    entry.ExtractToFile(Path.Combine(target, Path.GetFileName(name)), true);
+                }
+            }
+
+            var dll = Path.Combine(target, "amd_fidelityfx_upscaler_dx12.dll");
+            if (!File.Exists(dll)) return Fail("The archive did not contain the FSR dll. Nothing was written.");
+
+            string dllHash;
+            using (var stream = File.OpenRead(dll)) dllHash = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+
+            if (!dllHash.Equals(LossyDllSha, StringComparison.OrdinalIgnoreCase))
+            {
+                File.Delete(dll);
+                return Fail("The FSR dll does not match the author's SHA-256, so it was removed again.");
+            }
+
+            Log.Info("FSR 4 Lite lossy installed to " + target);
+            return Ok(new JsonObject
+            {
+                ["path"] = target,
+                ["sha256"] = dllHash,
+                ["message"] = "Lite Lossy installed. In ILION's menu, pick FSR 4 · 4.1.2l-lossy for this game.",
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Lite Lossy install failed", ex);
+            return Fail("Could not install it: " + ex.Message);
+        }
+        finally
+        {
+            try { if (File.Exists(temp)) File.Delete(temp); } catch { }
+        }
     }
 
     // ------------------------------------------------------------------ helpers

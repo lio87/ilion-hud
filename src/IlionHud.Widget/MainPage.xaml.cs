@@ -324,6 +324,7 @@ namespace IlionHud.Widget
             AddAction("act:best", "Apply best Z1E setup", "One press: the low-wattage set. Same resolution, same quality target", PanelSetup);
             AddAction("act:saveprofile", "Save current settings as a profile", "A new profile starts from the one that is active", PanelSetup);
             AddAction("act:ziplogs", "Save log bundle", "Zips the log folder to your Desktop", PanelSetup);
+            AddAction("act:addlossy", "Add FSR 4 Lite Lossy", "Downloads the author's build (105 MB), checks its SHA-256, offline games only", PanelSetup);
 
             AddInfo("3X ceiling", "The multiplier is set to 3X. If the in-game menu stops at 2X, this OptiScaler build does not allow more; the MFG Unlocker is what raises it.");
             AddInfo("17 W test challengers", "NoExcuse-SR FSR4- Lite and DittoSR: hand-installed, never in a default, only a 17 W test against Lite Lossy.");
@@ -531,6 +532,9 @@ namespace IlionHud.Widget
                 case "ziplogs":
                     Fire(ZipLogsAsync);
                     break;
+                case "addlossy":
+                    Confirm("download and install FSR 4 Lite Lossy", AddLossyAsync);
+                    break;
             }
         }
 
@@ -697,6 +701,27 @@ namespace IlionHud.Widget
                 payload.SetNamedValue("id", JsonValue.CreateStringValue(id));
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdApplyProfile, payload, 30000);
                 SetStatus(result.GetNamedString("message", "Applied."));
+                await RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task AddLossyAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Downloading Lite Lossy");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdAddLossy, null, 600000);
+                SetStatus(result.GetNamedString("message", "Installed."));
                 await RefreshAsync();
             }
             catch (Exception ex)

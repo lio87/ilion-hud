@@ -196,6 +196,9 @@ internal sealed class Bridge
             case Protocol.CmdZipLogs:
                 return _backend.ZipLogs();
 
+            case Protocol.CmdAddLossy:
+                return _backend.AddLiteLossy();
+
             case Protocol.CmdOpenLogFolder:
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {
