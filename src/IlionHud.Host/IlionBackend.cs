@@ -1155,7 +1155,11 @@ public sealed class IlionBackend : IDisposable
         if (release is null) return Fail(error ?? "Could not reach GitHub.");
 
         var installed = Updater.InstalledVersion();
-        var newer = true;
+
+        // Compared, not assumed: saying "there is a newer build" when this is the newest one is the
+        // kind of small lie that makes the Update tab untrustworthy.
+        var installedBuild = Updater.BuildOf(installed);
+        var newer = installedBuild <= 0 || release.Build > installedBuild;
 
         return Ok(new JsonObject
         {
@@ -1164,7 +1168,9 @@ public sealed class IlionBackend : IDisposable
             ["installed"] = installed,
             ["newer"] = newer,
             ["assets"] = release.Assets.Count,
-            ["message"] = "Newest published build is " + release.Tag + " (installed " + installed + ").",
+            ["message"] = newer
+                ? "Newest published build is " + release.Tag + " (installed " + installed + ")."
+                : "This is the newest build (" + release.Tag + ").",
         });
     }
 

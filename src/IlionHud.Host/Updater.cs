@@ -195,6 +195,17 @@ public static class Updater
         });
     }
 
+    /// <summary>
+    /// The build number inside a package version: 0.1.&lt;run&gt;.0. A build from before the version
+    /// was stamped reports 0, and any published build is newer than that.
+    /// </summary>
+    public static int BuildOf(string? version)
+    {
+        if (string.IsNullOrWhiteSpace(version)) return 0;
+        var parts = version.Split('.');
+        return parts.Length >= 3 && int.TryParse(parts[2], out var number) ? number : 0;
+    }
+
     /// <summary>The installed package's version, from the running package.</summary>
     public static string InstalledVersion()
     {
