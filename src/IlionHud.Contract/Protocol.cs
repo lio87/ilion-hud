@@ -47,6 +47,9 @@ namespace IlionHud.Contract
         public const string CmdSaveKey = "savekey";
         public const string CmdKeyStatus = "keystatus";
 
+        /// <summary>Writes the widget's diagnostic report where he can find it: the Desktop.</summary>
+        public const string CmdSaveReport = "savereport";
+
         // host -> widget (fire-and-forget notice; the widget answers with an empty ok)
         public const string CmdEvent = "event";
     }

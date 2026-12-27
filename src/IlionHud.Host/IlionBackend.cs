@@ -1155,6 +1155,44 @@ public sealed class IlionBackend : IDisposable
         });
     }
 
+    /// <summary>
+    /// Writes the widget's report to the Desktop, with his Windows user name taken out of every
+    /// path in it. Nothing is uploaded: the file is his to send or delete.
+    /// </summary>
+    public JsonObject SaveReport(JsonObject? args)
+    {
+        var name = args?["name"]?.GetValue<string>();
+        var text = args?["text"]?.GetValue<string>();
+        if (string.IsNullOrWhiteSpace(text)) return Fail("There was nothing to put in the report.");
+
+        if (string.IsNullOrWhiteSpace(name)) name = "xax-report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt";
+        foreach (var bad in Path.GetInvalidFileNameChars()) name = name.Replace(bad, '-');
+
+        try
+        {
+            var cleaned = Redact(text);
+            var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            if (string.IsNullOrEmpty(desktop) || !Directory.Exists(desktop)) desktop = AppPaths.Root;
+            var path = Path.Combine(desktop, name);
+            File.WriteAllText(path, cleaned);
+            Log.Info("Wrote the report to " + path);
+            return Ok(new JsonObject { ["path"] = path, ["message"] = "Report saved to " + path });
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Could not write the report: " + ex.Message);
+            return Fail("Could not write the report: " + ex.Message);
+        }
+    }
+
+    /// <summary>Removes the user name from every path in the text: the report leaves this machine.</summary>
+    private static string Redact(string text)
+    {
+        var user = Environment.UserName;
+        if (!string.IsNullOrEmpty(user)) text = text.Replace(user, "<user>");
+        return System.Text.RegularExpressions.Regex.Replace(text, @"Users\\[^\\]+", @"Users\\<user>");
+    }
+
     public JsonObject UpdateCheck()
     {
         var release = Updater.Latest(CredentialStore.Read(), out var error);
@@ -1174,6 +1212,7 @@ public sealed class IlionBackend : IDisposable
             ["installed"] = installed,
             ["newer"] = newer,
             ["assets"] = release.Assets.Count,
+            ["notes"] = release.Notes,
             ["message"] = newer
                 ? "Newest published build is " + release.Tag + " (installed " + installed + ")."
                 : "This is the newest build (" + release.Tag + ").",

@@ -223,9 +223,12 @@ namespace IlionHud.Widget
             }
         }
 
+        private string _lastStatusText = "";
+
         private void Render(JsonObject status)
         {
             ClearAll();
+            try { _lastStatusText = status.Stringify(); } catch { _lastStatusText = ""; }
 
             var game = status.GetNamedObject("game", null);
             if (game == null)
@@ -332,6 +335,7 @@ namespace IlionHud.Widget
         private void AddUpdate()
         {
             AddAction("act:updatecheck", "Check for updates", "Asks GitHub for the newest build of this repository", PanelUpdate);
+            AddAction("act:report", "Report a problem", "Packs the logs, the errors and the last screen into one file on your Desktop, ready to send", PanelUpdate);
             AddAction("act:updatedownload", "Download the newest build", "Package and the Windows pieces it needs", PanelUpdate);
             AddAction("act:updateinstall", "Install update", "The widget closes, Windows installs, then open Game Bar again", PanelUpdate);
         }
@@ -658,6 +662,9 @@ namespace IlionHud.Widget
                 case "updatecheck":
                     Fire(UpdateCheckAsync);
                     break;
+                case "report":
+                    Fire(ReportAsync);
+                    break;
                 case "updatedownload":
                     Fire(UpdateDownloadAsync);
                     break;
@@ -879,6 +886,13 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdUpdateCheck, null, 30000);
+
+                // What changed in the new build, in the words of whoever built it, so he knows what
+                // to try instead of guessing.
+                var tag = result.GetNamedString("latest", "");
+                var notes = result.GetNamedString("notes", "");
+                if (!string.IsNullOrWhiteSpace(notes))
+                    AddInfo("What changed in " + tag, notes.Trim());
                 SetStatus(result.GetNamedString("message", "Checked."));
             }
             catch (Exception ex)
@@ -1089,6 +1103,95 @@ namespace IlionHud.Widget
             {
                 var hostSaid = LastHostLogLine();
                 if (hostSaid.Length > 0) StatusLine.Text = message + " Host log: " + hostSaid;
+            }
+        }
+
+        /// <summary>
+        /// One file with everything needed to fix a bug: versions, both logs, the launcher error and
+        /// the last status the widget drew. The host writes it to the Desktop when it is alive; when
+        /// it is not, the widget writes it into its own folder and says where, because a report that
+        /// needs the broken part to work is no report at all.
+        /// </summary>
+        private async Task ReportAsync()
+        {
+            var text = new System.Text.StringBuilder();
+            text.AppendLine("Xbox Ally X report");
+            try
+            {
+                var v = Package.Current.Id.Version;
+                text.AppendLine("version " + v.Major + "." + v.Minor + "." + v.Build + "." + v.Revision);
+            }
+            catch { text.AppendLine("version unknown"); }
+            text.AppendLine("written " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"));
+            text.AppendLine();
+            text.AppendLine("--- widget.log ---");
+            text.AppendLine(ReadLocal("widget.log"));
+            text.AppendLine("--- host.log ---");
+            text.AppendLine(ReadLocal("host.log"));
+            text.AppendLine("--- host started ---");
+            text.AppendLine(ReadLocal("host.started"));
+            text.AppendLine("--- launcher ---");
+            text.AppendLine(HostBridge.Current.LastStartError);
+            text.AppendLine("--- last screen ---");
+            text.AppendLine(_lastStatusText);
+
+            var name = "xax-report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt";
+            var body = RedactUser(text.ToString());
+
+            if (HostBridge.Current.Connected)
+            {
+                try
+                {
+                    var payload = new JsonObject();
+                    payload["name"] = JsonValue.CreateStringValue(name);
+                    payload["text"] = JsonValue.CreateStringValue(body);
+                    var result = await HostBridge.Current.CallAsync(Protocol.CmdSaveReport, payload, 15000);
+                    SetStatus(result.GetNamedString("message", "Report saved."));
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    SetStatus("The host could not save the report: " + ex.Message);
+                }
+            }
+
+            try
+            {
+                var path = System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, name);
+                System.IO.File.WriteAllText(path, body);
+                SetStatus("Report saved where the widget can write it: " + path);
+            }
+            catch (Exception ex)
+            {
+                SetStatus("Could not write the report: " + ex.Message);
+            }
+        }
+
+        private static string ReadLocal(string name)
+        {
+            try
+            {
+                var path = System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, name);
+                if (!System.IO.File.Exists(path)) return "(no " + name + ")";
+                var text = System.IO.File.ReadAllText(path);
+                return text.Length > 60000 ? text.Substring(text.Length - 60000) : text;
+            }
+            catch (Exception ex)
+            {
+                return "(could not read " + name + ": " + ex.Message + ")";
+            }
+        }
+
+        /// <summary>The report leaves this machine, so the Windows user name comes out of it.</summary>
+        private static string RedactUser(string text)
+        {
+            try
+            {
+                return System.Text.RegularExpressions.Regex.Replace(text, @"Users\\[^\\]+", @"Users\\<user>");
+            }
+            catch
+            {
+                return text;
             }
         }
 

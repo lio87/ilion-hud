@@ -244,9 +244,13 @@ jobs:
           $assets = @($setup.FullName, $msix.FullName, "build/ilionhud.cer", "build/install.ps1", "build/install.cmd")
           $assets += Get-ChildItem -Path AppPackages -Recurse -Filter *.appx -ErrorAction SilentlyContinue |
                      Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -ExpandProperty FullName
+          # The notes are the commit message: written for a person, saying what changed and what to
+          # try, so the Update tab can show him what is new instead of a build number.
+          $notes = (git log -1 --pretty=format:'%s%n%n%b')
+          $notes += "`n`n---`n`nInstall: download **XaxSetup.exe**, double-click it, choose Yes on the one Windows permission prompt. It carries the package, the Windows pieces it needs and the certificate, and it closes Armoury Crate or Command Center if one of them is holding a file."
           gh release create $tag @assets `
-            --title "XAX test build ${{ github.run_number }}" `
-            --notes "Test build from commit ${{ github.sha }}. On the Ally: download XaxSetup.exe and double-click it, then choose Yes on the one Windows permission prompt. It carries the package, the Windows pieces it needs and the certificate, and it closes Armoury Crate or Command Center if one of them is holding a file. If you would rather do it by hand, the .msix, ilionhud.cer and the framework packages are here too; docs/BUILD.md has that route." `
+            --title "XAX build ${{ github.run_number }}" `
+            --notes $notes `
             --prerelease
 
       # Proof that an installed copy can take an update: bump the version by one, build again with
