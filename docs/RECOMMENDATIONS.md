@@ -81,26 +81,36 @@ So "best for this game" becomes a fact the device recorded, not a claim the widg
 ## 3b. A recommendation under every setting, not just on the Setup tab
 
 Every row on Upscale, Frame gen and Overlay carries a third line: an arrow, the recommended
-value, and the chip for where it came from. A row with no evidence says **"no recommendation
-for this game"** and carries `NO DATA`. It does not go blank, and it does not borrow the
+value, and a chip for where it came from. A row with no evidence says **"no recommendation for
+this game"** and carries `NO DATA`. It does not go blank, and it does not borrow the
 neighbour's chip.
 
-What that looks like on a DX12 game today:
+**What ILION Setup actually evaluates, and what it does not.** Its evaluation is the mod
+catalog: `Resolve` turns each entry into `Recomendado` / `Compatible` / `Con aviso` / `No
+compatible`, and the app draws exactly those four pills. It also inspects the game's own
+technologies (`TechnologyInspector`, which reports DLSS FG, XeSS, FidelityFX, Streamline and
+the rest from the DLLs the game ships). What it does **not** have is an evaluation of ini
+values: nothing in ILION Setup chooses an upscaler or a frame-gen chain, because those are set
+in ILION's in-game menu. So the mod layer reuses ILION's evaluation exactly, and the per-setting
+layer is derived from two things that do exist - the game's detected technologies and the
+requirements OptiScaler's own ini documents for each value - with `NO DATA` wherever those are
+not enough.
 
-| Row | Recommended | Chip | Why |
+| Row | Recommended | Chip | What it rests on |
 |---|---|---|---|
 | Upscaler | `auto` | `ILION` | OptiScaler's documented default per GPU |
-| Frame generation | `on` | `YOUR SETUP` | **inferred**: the DLSSG-to-XeFG chain he described cannot run with frame generation off |
-| Frame gen input | `dlssg` | `YOUR SETUP` | his own description, 2026-12-20 |
-| Frame gen output | `xefg` | `YOUR SETUP` | same |
+| Frame generation | `on` | `YOUR SETUP` | **inferred**: the DLSSG-to-XeFG chain he runs cannot work with frame generation off |
+| Frame gen input | `dlssg` | `THIS GAME` | the game ships Streamline and DLSSG, which is what `dlssg` requires |
+| Frame gen output | `xefg` | `ILION BASE` | the base installs `libxess_fg.dll` and `libxell.dll`, which is what `xefg` requires |
 | Frame rate limit | `60` | `YOUR Z1E` | his words, 2026-12-20 |
 | Nvngx replacement | - | `NO DATA` | never set, never mentioned |
 | HUD fix, HUD limit | - | `NO DATA` | never set, never mentioned |
 | Overlay menu, Show FPS, Sharpness | - | `NO DATA` | never set, never mentioned |
 
-One inference is marked as one. Everything else is either a quote from him or OptiScaler's own
-default. A row whose chip is `NO DATA` is still adjustable - it just does not pretend to know
-better than he does, and "Apply what is known" skips it.
+The rule this enforces: a value appears only when the requirement behind it is satisfied on
+this game and this install. If the game does not ship DLSSG, the `dlssg` row does not appear
+as a recommendation - it becomes `NO DATA` with the reason, instead of a value that OptiScaler
+would silently ignore.
 
 ## 3c. Restarting the game, because ILION only reads settings at launch
 
