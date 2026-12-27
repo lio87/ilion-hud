@@ -162,7 +162,7 @@ jobs:
                      Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -ExpandProperty FullName
           gh release create $tag @assets `
             --title "XAX test build ${{ github.run_number }}" `
-            --notes "Test build from commit ${{ github.sha }}. On the Ally: download all four files into one folder, then right-click install.cmd and Run as administrator. It trusts ilionhud.cer for the machine and adds the .msix. docs/BUILD.md has the manual route if scripts are blocked." `
+            --notes "Test build from commit ${{ github.sha }}. On the Ally: download every file in this release into one folder, then right-click install.cmd and Run as administrator. It trusts ilionhud.cer for the machine and adds the .msix. docs/BUILD.md has the manual route if scripts are blocked." `
             --prerelease
 
       # Proof that an installed copy can take an update: bump the version by one, build again with

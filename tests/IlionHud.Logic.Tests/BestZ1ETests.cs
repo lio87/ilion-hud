@@ -112,7 +112,15 @@ public class ProfileTests
 
         store.Profiles.Add(new Profile { Id = "p1", Name = "My config" });
         Assert.Equal("My config 2", ProfileFiles.NewName(store, "My config"));
-        Assert.Equal("My config 3", ProfileFiles.NewName(store, "My config 2"));
+
+        // A name he typed is his, as long as nothing has it: asking for "My config 2" when only
+        // "My config" exists must not come back as "My config 3". This assertion used to say 3,
+        // which no implementation here ever did; it had never been run.
+        Assert.Equal("My config 2", ProfileFiles.NewName(store, "My config 2"));
+
+        // The collision case is the one that matters: "My config" is taken, so the next free one is 2.
+        store.Profiles.Add(new Profile { Id = "p2", Name = "My config 2" });
+        Assert.Equal("My config 3", ProfileFiles.NewName(store, "My config"));
     }
 
     [Fact]
