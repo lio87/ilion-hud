@@ -446,7 +446,9 @@ namespace IlionHud.Widget
             var lines = new List<string>();
             foreach (var item in conflicts)
             {
-                if (item is not JsonObject entry) continue;
+                // The widget project is C# 7.3, so no pattern syntax here.
+                var entry = item as JsonObject;
+                if (entry == null) continue;
                 lines.Add(entry.GetNamedString("what", "") + ": " + entry.GetNamedString("why", ""));
             }
 
