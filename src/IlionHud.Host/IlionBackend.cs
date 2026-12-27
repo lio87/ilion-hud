@@ -768,6 +768,78 @@ public sealed class IlionBackend : IDisposable
         catch { return "done"; }
     }
 
+    // ------------------------------------------------------------------ restart the game
+
+    /// <summary>
+    /// Closes the running game and starts it again, so a freshly written ini, variant or dll is
+    /// the one the game loads. Steam games go back through steam://rungameid so Steam's own
+    /// overlay and DRM stay intact; anything else is started from its exe.
+    ///
+    /// This ends the session, so the widget asks for a second press first, and the row says so.
+    /// </summary>
+    public JsonObject RestartGame()
+    {
+        var running = GameLocator.Detect(Scan(false));
+        if (running is null) return Fail("No game is running. Start it, then press this again.");
+
+        var exe = running.ExePath;
+        var dir = running.ExeDir;
+        var steam = running.Game.Platform.Equals("Steam", StringComparison.OrdinalIgnoreCase)
+                    && uint.TryParse(running.Game.Id, out var appId)
+            ? "steam://rungameid/" + running.Game.Id
+            : null;
+
+        try
+        {
+            using (var process = System.Diagnostics.Process.GetProcessById(running.ProcessId))
+            {
+                process.CloseMainWindow();
+                if (!process.WaitForExit(8000)) process.Kill();
+                process.WaitForExit(5000);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Could not close the game cleanly: " + ex.Message);
+            return Fail("Could not close the game: " + ex.Message);
+        }
+
+        try
+        {
+            Thread.Sleep(1500);
+
+            if (steam is not null)
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = steam,
+                    UseShellExecute = true,
+                });
+            }
+            else
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = exe,
+                    WorkingDirectory = dir,
+                    UseShellExecute = true,
+                });
+            }
+
+            Log.Info("Restarted " + running.Game.Name);
+            return Ok(new JsonObject
+            {
+                ["game"] = running.Game.Name,
+                ["message"] = running.Game.Name + " is starting again.",
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Could not start the game again", ex);
+            return Fail("The game was closed but did not start again: " + ex.Message);
+        }
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private LibraryGame? CurrentGame(out string? exeDir)

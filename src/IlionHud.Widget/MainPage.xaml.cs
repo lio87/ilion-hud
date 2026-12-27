@@ -325,6 +325,7 @@ namespace IlionHud.Widget
             AddAction("act:saveprofile", "Save current settings as a profile", "A new profile starts from the one that is active", PanelSetup);
             AddAction("act:ziplogs", "Save log bundle", "Zips the log folder to your Desktop", PanelSetup);
             AddAction("act:addlossy", "Add FSR 4 Lite Lossy", "Downloads the author's build (105 MB), checks its SHA-256, offline games only", PanelSetup);
+            AddAction("act:restart", "Restart the game", "Closes it and starts it again so the new setup loads. Save your progress first", PanelSetup);
 
             AddInfo("3X ceiling", "The multiplier is set to 3X. If the in-game menu stops at 2X, this OptiScaler build does not allow more; the MFG Unlocker is what raises it.");
             AddInfo("17 W test challengers", "NoExcuse-SR FSR4- Lite and DittoSR: hand-installed, never in a default, only a 17 W test against Lite Lossy.");
@@ -535,6 +536,9 @@ namespace IlionHud.Widget
                 case "addlossy":
                     Confirm("download and install FSR 4 Lite Lossy", AddLossyAsync);
                     break;
+                case "restart":
+                    Confirm("restart the game", RestartAsync);
+                    break;
             }
         }
 
@@ -731,6 +735,26 @@ namespace IlionHud.Widget
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdAddLossy, null, 600000);
                 SetStatus(result.GetNamedString("message", "Installed."));
                 await RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task RestartAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Restarting the game");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdRestart, null, 60000);
+                SetStatus(result.GetNamedString("message", "Restarted."));
             }
             catch (Exception ex)
             {

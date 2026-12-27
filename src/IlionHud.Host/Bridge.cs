@@ -199,6 +199,9 @@ internal sealed class Bridge
             case Protocol.CmdAddLossy:
                 return _backend.AddLiteLossy();
 
+            case Protocol.CmdRestart:
+                return _backend.RestartGame();
+
             case Protocol.CmdOpenLogFolder:
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {
