@@ -207,6 +207,14 @@ jobs:
           if (-not (Test-Path (Join-Path $pkg.InstallLocation "IlionHud.Widget.exe"))) { throw "The widget exe is missing." }
           Write-Host "Package contents checked."
 
+          # The manifest Windows registered, not the one in the repository: the full-trust extension,
+          # the exe it names, the app service and the parameter group the widget asks for by name.
+          $registered = (Get-AppxPackageManifest -Package $pkg.PackageFullName).OuterXml
+          foreach ($needed in @('fullTrustProcess', 'Host\\IlionHud.Host.exe', 'com\.ilionhud\.bridge', 'GroupId="Widget"')) {
+            if ($registered -notmatch $needed) { throw "The installed manifest is missing: $needed" }
+          }
+          Write-Host "Installed manifest: full-trust extension, host path, app service and Widget group all present."
+
           Write-Host "INSTALL TEST PASSED"
 
       # A release gives one link that opens on the Ally without a GitHub login dance
