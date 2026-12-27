@@ -67,3 +67,24 @@ thing the desktop cannot test.
 - How long does the first install take, and does the widget survive it?
 - Does the Pivot header row take the D-pad, or fight it?
 - Any row that is unreachable, or that loses focus after a change.
+
+## 10. Tonight's build (2026-12-27): the one button and the log
+
+23. Setup tab → **Apply best Z1E setup** → A, then A again inside 8 seconds. Expect a message
+    with a key count, and "Restart the game to apply it".
+24. Open the game's `OptiScaler.ini` on the desktop: `Fsr4Model=3`, `Fsr4Preset=2`,
+    `InterpolationCount=1`, `DynamicMFG=true`, `FramerateTargetDMFG=60`,
+    `FramerateLimit=60` are all there, and the file's comments survived.
+25. Press it a second time: it should say "Already the Z1E setup" and change nothing.
+26. In game: frame gen on, 60 cap holding, and the picture the same resolution as before.
+27. Setup tab → **Save current settings as a profile**, then change a value, then press the
+    profile row and confirm: the value comes back.
+28. Setup tab → **Save log bundle**: a zip appears on the Desktop with a `session-*.jsonl` in it.
+29. Header shows `Deck: Verified` / `Playable` / `Unsupported` for a Steam game (first open may
+    need one refresh, X, because the rating is fetched in the background).
+30. A game outside any launcher (a portable or repacked copy): start it, open the widget, and
+    the header should name it instead of saying "No game found" - but only if its folder
+    already carries ILION or the HUD has seen that exe before.
+
+Report back: the key count from step 23, whether frame gen held 60 at 17 W, and the zip from
+step 28.
