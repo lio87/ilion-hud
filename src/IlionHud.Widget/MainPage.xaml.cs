@@ -232,7 +232,7 @@ namespace IlionHud.Widget
                 GameMeta.Text = "Start a game, then reopen this widget";
                 BadgeLine.Text = "Your libraries were scanned; nothing is running.";
                 AddActions();
-                AddSetup();
+                AddSetup(status);
                 AddUpdate();
                 return;
             }
@@ -270,7 +270,7 @@ namespace IlionHud.Widget
 
             AddSettings(status.GetNamedArray("settings", null));
             AddActions();
-            AddSetup();
+            AddSetup(status);
             AddUpdate();
             AddVariants(status);
             AddOldOptiscaler(status);
@@ -334,7 +334,7 @@ namespace IlionHud.Widget
             AddAction("act:updateinstall", "Install update", "The widget closes, Windows installs, then open Game Bar again", PanelUpdate);
         }
 
-        private void AddSetup()
+        private void AddSetup(JsonObject status)
         {
             AddAction("act:best", "XAX Mode", "Xbox Ally X: the low-wattage Z1E set, with the Unlocker and Lite Lossy. Same resolution, same quality target", PanelSetup);
             AddAction("act:saveprofile", "Save current settings as a profile", "A new profile starts from the one that is active", PanelSetup);
@@ -343,6 +343,8 @@ namespace IlionHud.Widget
             AddAction("act:restart", "Restart the game", "Closes it and starts it again so the new setup loads. Save your progress first", PanelSetup);
 
             AddInfo("3X ceiling", "The multiplier is set to 3X. If the in-game menu stops at 2X, this OptiScaler build does not allow more; the MFG Unlocker is what raises it.");
+            AddConflicts(status);
+
             AddInfo("17 W test challengers", "NoExcuse-SR FSR4- Lite and DittoSR: hand-installed, never in a default, only a 17 W test against Lite Lossy.");
         }
 
@@ -425,6 +427,28 @@ namespace IlionHud.Widget
             AddInfo("FSR 4 builds in this game", names.Count == 0
                 ? "None yet. Install ILION, or drop a build into ILION\\Escaladores\\FSR4."
                 : string.Join(", ", names));
+        }
+
+        /// <summary>Warn only. Names what else on this machine can fight the setup, and says so plainly.</summary>
+        private void AddConflicts(JsonObject status)
+        {
+            var conflicts = status.GetNamedArray("conflicts", null);
+            if (conflicts == null) return;
+
+            if (conflicts.Count == 0)
+            {
+                AddInfo("Other things that can fight this", "Nothing found: no overlay, limiter or second proxy DLL beside the game.");
+                return;
+            }
+
+            var lines = new List<string>();
+            foreach (var item in conflicts)
+            {
+                if (item is not JsonObject entry) continue;
+                lines.Add(entry.GetNamedString("what", "") + ": " + entry.GetNamedString("why", ""));
+            }
+
+            AddInfo("Other things that can fight this", string.Join(" · ", lines) + ". Warn only: nothing here is changed.");
         }
 
         private void AddInfo(string title, string sub)

@@ -223,6 +223,12 @@ public sealed class IlionBackend : IDisposable
         json["settings"] = Settings(ini, DetectedApi(running?.ExePath ?? game.Executable));
         json["notes"] = Notes(safety, installed, ini);
 
+        // Warn only: what else on this machine can take frames away from the game. Nothing is changed.
+        var conflicts = new JsonArray();
+        foreach (var conflict in Conflicts.Scan(exeDir))
+            conflicts.Add(new JsonObject { ["what"] = conflict.What, ["why"] = conflict.Why });
+        json["conflicts"] = conflicts;
+
         if (running is not null) SaveLastGame(game);
         return json;
     }

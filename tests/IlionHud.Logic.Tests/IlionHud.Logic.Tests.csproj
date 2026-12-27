@@ -16,6 +16,8 @@
     <Compile Include="..\..\src\IlionHud.Host\OldOptiScalerBackup.cs" Link="OldOptiScalerBackup.cs" />
     <Compile Include="..\..\src\IlionHud.Host\CrashReports.cs" Link="CrashReports.cs" />
     <Compile Include="..\..\src\IlionHud.Host\GameNotes.cs" Link="GameNotes.cs" />
+    <!-- Only the rules half: the scanning half touches the machine. -->
+    <Compile Include="..\..\src\IlionHud.Host\Conflicts.cs" Link="Conflicts.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
