@@ -3,10 +3,12 @@
 A Game Bar widget for the ROG Ally X that sets up and controls **ILION** (a fork of OptiScaler)
 inside a game, from the controller, without a keyboard.
 
-![The widget's Setup tab](docs/screens/widget-preview.png)
+![Concept design: the widget's Setup tab and the keys one press writes](docs/screens/concept-design.png)
 
-*Preview: a render of the current UI, not a photo of a device. Nothing here has been tested on an
-Ally yet.*
+*Concept design. The left side is the widget's Setup tab, drawn with the wording the code uses
+today; the right side is the exact set of keys XAX Mode writes into a game's `OptiScaler.ini`.
+This is a drawing, not a screenshot: nothing has run on an Ally yet, and when it does, a real
+capture replaces this picture.*
 
 ## What it does
 

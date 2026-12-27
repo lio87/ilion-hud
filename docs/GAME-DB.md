@@ -34,7 +34,7 @@ own. The seed values come from his two statements (17 W / 60 cap / dynamic MFG o
 | FG input | `FrameGen/FGInput` | `dlssg` if the game ships DLSSG (nvngx_dlssg.dll, sl.interposer.dll or a streamline folder), else `upscaler` | the ini's own requirement for `dlssg`; the host decides this per game when the button is pressed |
 | FG output | `FrameGen/FGOutput` | `xefg` | the base installs `libxess_fg.dll` and `libxell.dll` |
 | Generated frames | `XeFG/InterpolationCount` | `2` (= 3X ceiling) | agreed with his x3 baseline; with dynamic MFG this is the ceiling, not a fixed multiplier. Above 2X needs an OptiScaler build that allows it (MFG Unlocker) |
-| Dynamic MFG | `XeFG/DynamicMFG` | `true` | his Dec 20 "dynamic mfg"; with a 2X ceiling this turns frame gen on and off |
+| Dynamic MFG | `XeFG/DynamicMFG` | `true` | his Dec 20 "dynamic mfg"; with a ceiling set, this is what turns frame gen on and off |
 | MFG target | `XeFG/FramerateTargetDMFG` | `60` | his cap |
 | Drop to 1X when close | `XeFG/DynamicAllow1X` | `true` | *"Lets Dynamic MFG turn frame generation off when the game alone gets close enough"* - this is the battery lever |
 | Frame cap | `Framerate/FramerateLimit` | `60` | his cap |

@@ -90,9 +90,11 @@ package registered, host runtime and data files present.
     count, "Restart the game to apply it", and the name of the copy it kept of the old
     `OptiScaler.ini` (`OptiScaler.ini.bak-YYYYMMDD-HHMMSS`). If a game already had OptiScaler
     before ILION, the Setup tab says so in a row above.
-24. Open the game's `OptiScaler.ini` on the desktop: `Fsr4Model=3`, `Fsr4Preset=2`,
-    `InterpolationCount=1`, `DynamicMFG=true`, `FramerateTargetDMFG=60`,
-    `FramerateLimit=60` are all there, and the file's comments survived.
+24. Open the game's `OptiScaler.ini` on the desktop: `Fsr4ForceModel=auto`,
+    `Fsr4SrVariant=4.1.2l-lossy`, `InterpolationCount=2`, `DynamicMFG=true`,
+    `FramerateTargetDMFG=60`, `FramerateLimit=60` are all there, and the file's comments
+    survived. `Fsr4Preset` must be exactly what it was before the press: the button never
+    changes the preset, because that is the render resolution.
 25. Press it a second time: it should say "Already the Z1E setup" and change nothing.
 26. In game: frame gen on, 60 cap holding, and the picture the same resolution as before.
 27. Setup tab → **Save current settings as a profile**, then change a value, then press the

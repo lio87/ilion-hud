@@ -24,16 +24,13 @@ public static class BestZ1E
 
         new("FSR", "Fsr4ForceModel", "auto",
             "ILION detects the model itself: on RDNA 3 (gfx11) its own code sets INT8, so forcing FP8 is what would drop to FSR 3"),
-        new("FSR", "Fsr4Preset", "2",
-            "Balanced: near native at 900p for less GPU than Quality"),
-
         new("FrameGen", "Enabled", "true",
             "Frame gen is the cheapest way to hold 60 on this chip"),
         new("FrameGen", "FGOutput", "xefg",
             "XeFG: best pacing on RDNA 3, and the base install brings libxess_fg.dll and libxell.dll"),
 
-        new("XeFG", "InterpolationCount", "1",
-            "1 = 2X in the ini. With dynamic MFG on, this is the multiplier ceiling, so FG turns on and off"),
+        new("XeFG", "InterpolationCount", "2",
+            "2 = 3X in the ini, agreed with his x3 baseline. With dynamic MFG this is the ceiling, not a fixed multiplier"),
         new("XeFG", "DynamicMFG", "true",
             "Changes the multiplier on the fly instead of dropping quality"),
         new("XeFG", "FramerateTargetDMFG", "60",
@@ -54,6 +51,11 @@ public static class BestZ1E
             "auto picks what the setup actually uses: XeLL with XeFG (Anti-Lag 2 is not the one in play there), Anti-Lag 2 when the game's own FSR-FG reports through it"),
     };
 
+    /// <summary>
+    /// Nothing here touches FSR/Fsr4Preset. It sets the internal render resolution (Balanced is about
+    /// 636p at 1080p out) and the button's rule is no change to quality or resolution, so the game's
+    /// own preset stands. tests/BestZ1ETests.cs fails if it ever comes back.
+    /// </summary>
     /// <summary>
     /// The FSR 4 variant is a folder name ILION reads from its own FSR_Versions folder. The one
     /// button selects it only when that folder is actually there.
