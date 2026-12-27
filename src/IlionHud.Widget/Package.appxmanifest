@@ -97,6 +97,8 @@
 
   <Capabilities>
     <rescap:Capability Name="runFullTrust" />
+    <!-- Lets the app install its own newer package, which is what the Update tab does. -->
+    <rescap:Capability Name="packageManagement" />
   </Capabilities>
 
   <Extensions>

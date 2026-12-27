@@ -23,6 +23,7 @@ public sealed class IlionBackend : IDisposable
     private const string LossyZipSha = "d56a5c473b33ad7197beb52a09ee6a664abe6d84c29044068564c27962912e7d";
     private const string LossyDllSha = "29785bbb18e2f32a5574138b635ff7ace8dd3c4d1eebe469036d9e6e3343b8db";
 
+    private List<string>? _pendingUpdate;
     private readonly PerfLog _log;
     private volatile string _logGame = "";
     private volatile string _logProfile = "default";
@@ -1071,6 +1072,93 @@ public sealed class IlionBackend : IDisposable
             Log.Error("Could not start the game again", ex);
             return Fail("The game was closed but did not start again: " + ex.Message);
         }
+    }
+
+    // ------------------------------------------------------------------ updating the widget itself
+
+    public JsonObject KeyStatus()
+    {
+        return Ok(new JsonObject
+        {
+            ["saved"] = CredentialStore.HasToken,
+            ["version"] = Updater.InstalledVersion(),
+            ["message"] = CredentialStore.HasToken
+                ? "A key is saved. Checking for updates will use it."
+                : "No key saved yet. Paste a read-only key for this repository once.",
+        });
+    }
+
+    public JsonObject SaveKey(string? token)
+    {
+        if (!CredentialStore.Save(token ?? "", out var error))
+            return Fail("Could not save the key: " + error);
+
+        return Ok(new JsonObject { ["saved"] = true, ["message"] = "Key saved in Windows Credential Manager, not in the app." });
+    }
+
+    public JsonObject UpdateCheck()
+    {
+        var token = CredentialStore.Read();
+        if (string.IsNullOrEmpty(token))
+            return Fail("No key saved. Paste a read-only key for this repository first.");
+
+        var release = Updater.Latest(token, out var error);
+        if (release is null) return Fail(error ?? "Could not reach GitHub.");
+
+        var installed = Updater.InstalledVersion();
+        var newer = true;
+
+        return Ok(new JsonObject
+        {
+            ["latest"] = release.Tag,
+            ["build"] = release.Build,
+            ["installed"] = installed,
+            ["newer"] = newer,
+            ["assets"] = release.Assets.Count,
+            ["message"] = "Newest published build is " + release.Tag + " (installed " + installed + ").",
+        });
+    }
+
+    public JsonObject UpdateDownload()
+    {
+        var token = CredentialStore.Read();
+        if (string.IsNullOrEmpty(token)) return Fail("No key saved.");
+
+        var release = Updater.Latest(token, out var error);
+        if (release is null) return Fail(error ?? "Could not reach GitHub.");
+
+        var files = Updater.Download(release, token, out var downloadError);
+        if (files.Count == 0) return Fail(downloadError ?? "Nothing was downloaded.");
+
+        _pendingUpdate = files;
+
+        return Ok(new JsonObject
+        {
+            ["tag"] = release.Tag,
+            ["files"] = files.Count,
+            ["folder"] = Updater.DownloadFolder,
+            ["message"] = $"Downloaded {files.Count} file(s) of {release.Tag}. Press Install update to apply it.",
+        });
+    }
+
+    public JsonObject UpdateInstall()
+    {
+        var files = _pendingUpdate;
+        if (files is null || files.Count == 0)
+        {
+            var folder = Updater.DownloadFolder;
+            files = Directory.Exists(folder)
+                ? Directory.EnumerateFiles(folder).Where(f => f.EndsWith(".msix") || f.EndsWith(".appx")).ToList()
+                : new List<string>();
+        }
+
+        if (files.Count == 0) return Fail("Nothing downloaded yet. Press Check, then Download.");
+
+        var list = files.ToList();
+        Updater.InstallInBackground(list, message => Notice?.Invoke(new JsonObject { ["kind"] = "update", ["message"] = message }));
+        _pendingUpdate = null;
+
+        return Ok(new JsonObject { ["accepted"] = true, ["message"] = "Installing. The widget will close, then open Game Bar again." });
     }
 
     // ------------------------------------------------------------------ helpers

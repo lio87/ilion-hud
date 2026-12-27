@@ -21,7 +21,7 @@ namespace IlionHud.Widget
     /// </summary>
     public sealed partial class MainPage : Page
     {
-        private const int TabCount = 5;
+        private const int TabCount = 6;
 
         private readonly Dictionary<string, JsonObject> _meta = new Dictionary<string, JsonObject>();
         private readonly List<HudRow> _rows = new List<HudRow>();
@@ -186,7 +186,8 @@ namespace IlionHud.Widget
                 case 1: return PanelFrameGen;
                 case 2: return PanelOverlay;
                 case 3: return PanelVerify;
-                default: return PanelSetup;
+                case 4: return PanelSetup;
+                default: return PanelUpdate;
             }
         }
 
@@ -232,6 +233,7 @@ namespace IlionHud.Widget
                 BadgeLine.Text = "Your libraries were scanned; nothing is running.";
                 AddActions();
                 AddSetup();
+                AddUpdate();
                 return;
             }
 
@@ -269,6 +271,7 @@ namespace IlionHud.Widget
             AddSettings(status.GetNamedArray("settings", null));
             AddActions();
             AddSetup();
+            AddUpdate();
             AddVariants(status);
             AddOldOptiscaler(status);
             AddOldBackups(status);
@@ -322,6 +325,13 @@ namespace IlionHud.Widget
                 default:
                     return PanelUpscale;
             }
+        }
+
+        private void AddUpdate()
+        {
+            AddAction("act:updatecheck", "Check for updates", "Asks GitHub for the newest build of this repository", PanelUpdate);
+            AddAction("act:updatedownload", "Download the newest build", "Package and the Windows pieces it needs", PanelUpdate);
+            AddAction("act:updateinstall", "Install update", "The widget closes, Windows installs, then open Game Bar again", PanelUpdate);
         }
 
         private void AddSetup()
@@ -617,6 +627,15 @@ namespace IlionHud.Widget
                 case "restoreini":
                     Confirm("put back the settings from before the crash", RestoreIniAsync);
                     break;
+                case "updatecheck":
+                    Fire(UpdateCheckAsync);
+                    break;
+                case "updatedownload":
+                    Fire(UpdateDownloadAsync);
+                    break;
+                case "updateinstall":
+                    Confirm("install the update and close the widget", UpdateInstallAsync);
+                    break;
             }
         }
 
@@ -824,6 +843,88 @@ namespace IlionHud.Widget
             }
         }
 
+        private void OnSaveKey(object sender, RoutedEventArgs e)
+        {
+            Fire(SaveKeyAsync);
+        }
+
+        private async Task SaveKeyAsync()
+        {
+            var token = KeyBox.Text == null ? "" : KeyBox.Text.Trim();
+            if (token.Length == 0)
+            {
+                SetStatus("Paste the key first.");
+                return;
+            }
+
+            try
+            {
+                var payload = new JsonObject();
+                payload.SetNamedValue("token", JsonValue.CreateStringValue(token));
+
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdSaveKey, payload, 15000);
+                KeyBox.Text = "";
+                SetStatus(result.GetNamedString("message", "Key saved."));
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+        }
+
+        private async Task UpdateCheckAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Asking GitHub");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdUpdateCheck, null, 30000);
+                SetStatus(result.GetNamedString("message", "Checked."));
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task UpdateDownloadAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Downloading the update");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdUpdateDownload, null, 600000);
+                SetStatus(result.GetNamedString("message", "Downloaded."));
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task UpdateInstallAsync()
+        {
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdUpdateInstall, null, 30000);
+                SetStatus(result.GetNamedString("message", "Installing."));
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+        }
+
         private async Task RestoreIniAsync()
         {
             if (_busy) return;
@@ -936,6 +1037,12 @@ namespace IlionHud.Widget
         private void OnNotice(JsonObject notice)
         {
             var kind = notice.GetNamedString("kind", "");
+            if (kind == "update")
+            {
+                SetStatus(notice.GetNamedString("message", ""));
+                return;
+            }
+
             if (kind != "install") return;
 
             var ok = notice.GetNamedBoolean("ok", false);
@@ -962,6 +1069,7 @@ namespace IlionHud.Widget
             PanelOverlay.Children.Clear();
             PanelVerify.Children.Clear();
             PanelSetup.Children.Clear();
+            PanelUpdate.Children.Clear();
             _profileNames.Clear();
         }
 

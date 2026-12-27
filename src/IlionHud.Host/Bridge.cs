@@ -211,6 +211,21 @@ internal sealed class Bridge
             case Protocol.CmdRestoreIni:
                 return _backend.RestoreIniBackup();
 
+            case Protocol.CmdKeyStatus:
+                return _backend.KeyStatus();
+
+            case Protocol.CmdSaveKey:
+                return _backend.SaveKey(args?["token"]?.GetValue<string>());
+
+            case Protocol.CmdUpdateCheck:
+                return _backend.UpdateCheck();
+
+            case Protocol.CmdUpdateDownload:
+                return _backend.UpdateDownload();
+
+            case Protocol.CmdUpdateInstall:
+                return _backend.UpdateInstall();
+
             case Protocol.CmdOpenLogFolder:
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {

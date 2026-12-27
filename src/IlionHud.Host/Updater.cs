@@ -1,0 +1,192 @@
+using System.Net.Http.Headers;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace IlionHud.Host;
+
+/// <summary>
+/// Updates without a USB drive: ask GitHub for the newest build of this private repo, download its
+/// package and the framework packages it needs, and hand them to Windows to install.
+///
+/// It uses the key he pasted once (Credential Manager). Without a key it says so and stops; it
+/// never asks for a password, and it never writes the key anywhere.
+/// </summary>
+public static class Updater
+{
+    private const string Repo = "lio87/ilion-hud";
+
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(10) };
+
+    public sealed record Release(string Tag, string Sha, string Notes, int Build, List<Asset> Assets);
+    public sealed record Asset(string Name, long Size, string Url);
+
+    public static string DownloadFolder => Path.Combine(AppPaths.Root, "update");
+
+    /// <summary>The newest published build, or null when GitHub has none.</summary>
+    public static Release? Latest(string token, out string? error)
+    {
+        error = null;
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases?per_page=10");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            request.Headers.UserAgent.Add(new ProductInfoHeaderValue("XboxAllyX", "1"));
+
+            using var response = Http.Send(request);
+            if (!response.IsSuccessStatusCode)
+            {
+                error = response.StatusCode switch
+                {
+                    System.Net.HttpStatusCode.Unauthorized => "GitHub refused the key. It needs Contents: read on this one repository.",
+                    System.Net.HttpStatusCode.NotFound => "This key cannot see the repository.",
+                    _ => $"GitHub answered {(int)response.StatusCode}.",
+                };
+                return null;
+            }
+
+            using var stream = response.Content.ReadAsStream();
+            using var document = JsonDocument.Parse(stream);
+
+            Release? newest = null;
+            foreach (var item in document.RootElement.EnumerateArray())
+            {
+                if (item.TryGetProperty("draft", out var draft) && draft.GetBoolean()) continue;
+
+                var tag = item.GetProperty("tag_name").GetString() ?? "";
+                var build = BuildNumber(tag);
+                if (build <= 0) continue;
+                if (newest is not null && build <= newest.Build) continue;
+
+                var assets = new List<Asset>();
+                if (item.TryGetProperty("assets", out var list))
+                {
+                    foreach (var asset in list.EnumerateArray())
+                    {
+                        assets.Add(new Asset(
+                            asset.GetProperty("name").GetString() ?? "",
+                            asset.TryGetProperty("size", out var size) ? size.GetInt64() : 0,
+                            asset.GetProperty("url").GetString() ?? ""));
+                    }
+                }
+
+                var notes = item.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "";
+                newest = new Release(tag, notes.Length > 0 ? notes : "", notes, build, assets);
+            }
+
+            if (newest is null) error = "No published build found.";
+            return newest;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return null;
+        }
+    }
+
+    /// <summary>Downloads the package and the x64 framework packages into the update folder.</summary>
+    public static List<string> Download(Release release, string token, out string? error)
+    {
+        error = null;
+        var files = new List<string>();
+
+        try
+        {
+            Directory.CreateDirectory(DownloadFolder);
+
+            foreach (var asset in release.Assets)
+            {
+                var wanted = asset.Name.EndsWith(".msix", StringComparison.OrdinalIgnoreCase) ||
+                             (asset.Name.EndsWith(".appx", StringComparison.OrdinalIgnoreCase) && asset.Name.Contains("x64", StringComparison.OrdinalIgnoreCase)) ||
+                             asset.Name.Equals("ilionhud.cer", StringComparison.OrdinalIgnoreCase);
+                if (!wanted) continue;
+
+                var target = Path.Combine(DownloadFolder, asset.Name);
+                if (File.Exists(target) && new FileInfo(target).Length == asset.Size)
+                {
+                    files.Add(target);
+                    continue;
+                }
+
+                using var request = new HttpRequestMessage(HttpMethod.Get, asset.Url);
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/octet-stream"));
+                request.Headers.UserAgent.Add(new ProductInfoHeaderValue("XboxAllyX", "1"));
+
+                using var response = Http.Send(request);
+                if (!response.IsSuccessStatusCode)
+                {
+                    error = $"Could not download {asset.Name}: GitHub answered {(int)response.StatusCode}.";
+                    return files;
+                }
+
+                using var file = File.Create(target);
+                response.Content.ReadAsStream().CopyTo(file);
+                files.Add(target);
+            }
+
+            return files;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+            return files;
+        }
+    }
+
+    /// <summary>
+    /// Hands the downloaded package to Windows. ForceApplicationShutdown is deliberate: the running
+    /// widget is the package being replaced, so Windows closes it and installs the new one. The call
+    /// is made on a background thread and the answer goes out first, because our own process is
+    /// closed as part of it.
+    /// </summary>
+    public static void InstallInBackground(List<string> files, Action<string> report)
+    {
+        var msix = files.FirstOrDefault(f => f.EndsWith(".msix", StringComparison.OrdinalIgnoreCase));
+        if (msix is null)
+        {
+            report("The download does not contain a package.");
+            return;
+        }
+
+        var dependencies = files.Where(f => f.EndsWith(".appx", StringComparison.OrdinalIgnoreCase)).Select(f => new Uri(f)).ToList();
+
+        Task.Run(async () =>
+        {
+            try
+            {
+                var manager = new Windows.Management.Deployment.PackageManager();
+                var operation = manager.AddPackageAsync(new Uri(msix), dependencies,
+                    Windows.Management.Deployment.DeploymentOptions.ForceApplicationShutdown);
+                await operation;
+                report("Updated to " + operation.GetResults().PackageFullName + ". Open Game Bar again.");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Update install failed", ex);
+                report("Windows refused the update: " + ex.Message);
+            }
+        });
+    }
+
+    /// <summary>The installed package's version, from the running package.</summary>
+    public static string InstalledVersion()
+    {
+        try
+        {
+            var package = Windows.ApplicationModel.Package.Current;
+            return package.Id.Version.ToString();
+        }
+        catch
+        {
+            return "unknown";
+        }
+    }
+
+    /// <summary>"build-31" to 31, anything else to 0.</summary>
+    public static int BuildNumber(string tag)
+    {
+        var cut = tag.LastIndexOf('-');
+        if (cut < 0) return 0;
+        return int.TryParse(tag.Substring(cut + 1), out var number) ? number : 0;
+    }
+}
