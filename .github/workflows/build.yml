@@ -249,12 +249,19 @@ jobs:
                      Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -ExpandProperty FullName
           # The notes are the commit message: written for a person, saying what changed and what to
           # try, so the Update tab can show him what is new instead of a build number.
-          $notes = (git log -1 --pretty=format:'%s%n%n%b')
-          $notes += "`n`n---`n`nInstall: download **XaxSetup.exe**, double-click it, choose Yes on the one Windows permission prompt. It carries the package, the Windows pieces it needs and the certificate, and it closes Armoury Crate or Command Center if one of them is holding a file."
-          gh release create $tag @assets `
-            --title "XAX build ${{ github.run_number }}" `
-            --notes $notes `
-            --prerelease
+          # The notes go through a file: a commit message full of quotes, dashes and backticks is
+          # not safe to pass as an argument (build 59 died with "no matches found").
+          $notes = @()
+          $notes += (git log -1 --pretty=format:'%s')
+          $notes += ""
+          $notes += (git log -1 --pretty=format:'%b')
+          $notes += ""
+          $notes += "---"
+          $notes += ""
+          $notes += "Install: download **XaxSetup.exe**, double-click it, choose Yes on the one Windows permission prompt. It carries the package, the Windows pieces it needs and the certificate, and it closes Armoury Crate or Command Center if one of them is holding a file."
+          $notesFile = Join-Path (Get-Location) "release-notes.md"
+          Set-Content -Path $notesFile -Value ($notes -join "`n") -Encoding utf8
+          gh release create $tag @assets --title "XAX build ${{ github.run_number }}" --notes-file $notesFile --prerelease
 
       # Proof that an installed copy can take an update: bump the version by one, build again with
       # the same certificate, and install it over the copy the install test left behind. This is the
