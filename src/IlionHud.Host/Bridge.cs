@@ -172,7 +172,7 @@ internal sealed class Bridge
                 return new JsonObject { ["ok"] = true, ["json"] = _backend.Status().ToJsonString() };
 
             case Protocol.CmdSaveReport:
-                return _backend.SaveReport(args);
+                return _backend.SaveReport(args as JsonObject);
 
             case Protocol.CmdVerify:
                 return _backend.Verify();
