@@ -96,7 +96,7 @@ namespace IlionHud.Widget.Services
 
             try
             {
-                await FullTrustProcessLauncher.LaunchFullTrustProcessForCurrentAppAsync(Protocol.FullTrustGroup);
+                await Windows.ApplicationModel.FullTrustProcessLauncher.LaunchFullTrustProcessForCurrentAppAsync(Protocol.FullTrustGroup);
             }
             catch
             {
