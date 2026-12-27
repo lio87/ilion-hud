@@ -426,8 +426,8 @@ public sealed class IlionBackend : IDisposable
             ["unlocker"] = "The 3X ceiling needs MFG Unlocker; without it OptiScaler stays at 2X.",
             ["extras"] = parts,
             ["message"] = changed.Count == 0
-                ? "Xbox Ally Mode was already on."
-                : $"Xbox Ally Mode on ({changed.Count} keys). Restart the game to apply it.",
+                ? "XAX Mode was already on."
+                : $"XAX Mode on ({changed.Count} keys). Restart the game to apply it.",
         });
     }
 
@@ -728,7 +728,8 @@ public sealed class IlionBackend : IDisposable
             var roots = Scan(true).Games.Select(g => g.Root).Where(Directory.Exists).ToArray();
             var requests = new[] { new BatchRequest(mod) };
 
-            var result = ModBatch.RunAsync(_engine.Installer, _engine.Operations, _engine.Updates,
+            var installer = new ModInstaller(_engine.Http, _engine.Data, _engine.Operations);
+            var result = ModBatch.RunAsync(installer, _engine.Operations, _engine.Updates,
                 SetupEngine.GameId(game), exeDir, requests, roots, null, CancellationToken.None).GetAwaiter().GetResult();
 
             if (UnlockerPresent(exeDir))
