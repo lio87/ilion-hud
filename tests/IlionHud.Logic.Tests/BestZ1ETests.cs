@@ -10,21 +10,30 @@ namespace IlionHud.Logic.Tests;
 public class BestZ1ETests
 {
     [Fact]
-    public void Upscaler_is_fsr4_lite_at_balanced()
+    public void Upscaler_is_fsr4_lite()
     {
         var map = BestZ1E.Map();
         Assert.Equal("ffx", map["Upscalers/Dx12Upscaler"]);
         Assert.Equal("3", map["FSR/Fsr4Model"]);   // INT8 Lite
-        Assert.Equal("2", map["FSR/Fsr4Preset"]);  // Balanced
+    }
+
+    /// <summary>
+    /// His rule: the one button must not change quality or resolution. The FSR 4 preset sets the
+    /// internal render resolution, so the button must never write it: the game's own choice stands.
+    /// </summary>
+    [Fact]
+    public void The_preset_is_never_written()
+    {
+        Assert.False(BestZ1E.Map().ContainsKey("FSR/Fsr4Preset"));
     }
 
     [Fact]
-    public void Frame_gen_aims_at_sixty_with_a_2x_ceiling_and_may_switch_off()
+    public void Frame_gen_aims_at_sixty_with_a_3x_ceiling_and_may_switch_off()
     {
         var map = BestZ1E.Map();
         Assert.Equal("true", map["FrameGen/Enabled"]);
         Assert.Equal("xefg", map["FrameGen/FGOutput"]);
-        Assert.Equal("1", map["XeFG/InterpolationCount"]); // 1 = 2X
+        Assert.Equal("2", map["XeFG/InterpolationCount"]); // 2 = 3X ceiling
         Assert.Equal("true", map["XeFG/DynamicMFG"]);
         Assert.Equal("60", map["XeFG/FramerateTargetDMFG"]);
         Assert.Equal("true", map["XeFG/DynamicAllow1X"]);

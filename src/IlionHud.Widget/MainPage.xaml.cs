@@ -269,6 +269,7 @@ namespace IlionHud.Widget
             AddSettings(status.GetNamedArray("settings", null));
             AddActions();
             AddSetup();
+            AddVariants(status);
         }
 
         private void AddSettings(JsonArray settings)
@@ -284,7 +285,9 @@ namespace IlionHud.Widget
                 var kind = item.GetNamedString("kind", "choice");
                 var row = new HudRow { RowId = id, Kind = kind };
                 row.SetTitle(item.GetNamedString("label", id));
-                row.SetSub(item.GetNamedString("sub", ""));
+                var sub = item.GetNamedString("sub", "");
+                var best = item.GetNamedString("best", "");
+                row.SetSub(best.Length > 0 ? sub + " · Z1E: " + best : sub);
                 row.SetValue(item.GetNamedString("value", ""));
                 row.ShowChevron(kind == "choice" || kind == "number");
                 row.Pressed += OnRowPressed;
@@ -321,6 +324,35 @@ namespace IlionHud.Widget
             AddAction("act:best", "Apply best Z1E setup", "One press: the low-wattage set. Same resolution, same quality target", PanelSetup);
             AddAction("act:saveprofile", "Save current settings as a profile", "A new profile starts from the one that is active", PanelSetup);
             AddAction("act:ziplogs", "Save log bundle", "Zips the log folder to your Desktop", PanelSetup);
+
+            AddInfo("3X ceiling", "The multiplier is set to 3X. If the in-game menu stops at 2X, this OptiScaler build does not allow more; the MFG Unlocker is what raises it.");
+            AddInfo("17 W test challengers", "NoExcuse-SR FSR4- Lite and DittoSR: hand-installed, never in a default, only a 17 W test against Lite Lossy.");
+        }
+
+        private void AddVariants(JsonObject status)
+        {
+            var variants = status.GetNamedArray("variants", null);
+
+            var names = new List<string>();
+            if (variants != null)
+                for (uint i = 0; i < variants.Count; i++)
+                {
+                    var name = variants.GetObjectAt(i).GetNamedString("name", "");
+                    if (name.Length > 0) names.Add(name);
+                }
+
+            AddInfo("FSR 4 builds in this game", names.Count == 0
+                ? "None yet. Install ILION, or drop a build into ILION\\Escaladores\\FSR4."
+                : string.Join(", ", names));
+        }
+
+        private void AddInfo(string title, string sub)
+        {
+            var row = new HudRow { RowId = "info:" + title, Kind = "info" };
+            row.SetTitle(title);
+            row.SetSub(sub);
+            _rows.Add(row);
+            PanelSetup.Children.Add(row);
         }
 
         private async Task LoadProfilesAsync()

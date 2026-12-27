@@ -100,6 +100,8 @@ public sealed class IlionBackend : IDisposable
             ["running"] = running is not null,
         };
 
+        json["variants"] = FsrVariants(exeDir);
+
         // Steam's own Deck rating, when the game is on Steam. Cached for a month; the first
         // read is a background fetch, so the HUD never waits on Steam to draw a row.
         if (game.Platform.Equals("Steam", StringComparison.OrdinalIgnoreCase) && uint.TryParse(game.Id, out var appId))
@@ -549,6 +551,50 @@ public sealed class IlionBackend : IDisposable
         };
 
         return candidates.Any(c => File.Exists(c) || Directory.Exists(c));
+    }
+
+    /// <summary>
+    /// The FSR 4 builds ILION can actually load, read the same way ILION reads them: a folder per
+    /// build under ILION\Escaladores\FSR4 (or the older ILION\FSR_Versions) holding the FSR dll.
+    /// This is what makes "is Lite Lossy installed?" answerable without guessing.
+    /// </summary>
+    private static JsonArray FsrVariants(string exeDir)
+    {
+        var list = new JsonArray();
+        var roots = new[]
+        {
+            Path.Combine(exeDir, "ILION", "Escaladores", "FSR4"),
+            Path.Combine(exeDir, "ILION", "FSR_Versions"),
+        };
+
+        foreach (var root in roots)
+        {
+            try
+            {
+                if (!Directory.Exists(root)) continue;
+
+                foreach (var folder in Directory.EnumerateDirectories(root).OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+                {
+                    var dll = Path.Combine(folder, "amd_fidelityfx_upscaler_dx12.dll");
+                    if (!File.Exists(dll)) dll = Path.Combine(folder, "amdxcffx64.dll");
+                    if (!File.Exists(dll)) continue;
+
+                    list.Add(new JsonObject
+                    {
+                        ["name"] = Path.GetFileName(folder),
+                        ["file"] = Path.GetFileName(dll),
+                        ["mb"] = Math.Round(new FileInfo(dll).Length / 1024.0 / 1024.0, 1),
+                        ["legacy"] = root.EndsWith("FSR_Versions", StringComparison.OrdinalIgnoreCase),
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Could not list FSR builds under " + root + ": " + ex.Message);
+            }
+        }
+
+        return list;
     }
 
     // ------------------------------------------------------------------ helpers

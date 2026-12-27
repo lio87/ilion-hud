@@ -17,7 +17,8 @@
         "fsr22",
         "fsr21",
         "xess"
-      ]
+      ],
+      "best": "ffx"
     },
     {
       "id": "upscaler11",
@@ -99,7 +100,8 @@
         "auto",
         "true",
         "false"
-      ]
+      ],
+      "best": "true"
     },
     {
       "id": "fginput",
@@ -133,7 +135,8 @@
         "xefg",
         "dlssg",
         "flipmeter"
-      ]
+      ],
+      "best": "xefg"
     },
     {
       "id": "fgreplace",
@@ -183,7 +186,8 @@
       "kind": "number",
       "step": 5,
       "min": 0,
-      "max": 240
+      "max": 240,
+      "best": "60"
     },
     {
       "id": "overlay",
@@ -221,6 +225,91 @@
       "step": 1,
       "min": 0,
       "max": 100
+    },
+    {
+      "id": "fsr4model",
+      "label": "FSR 4 model",
+      "sub": "Which FSR 4 network ILION loads",
+      "section": "FSR",
+      "key": "Fsr4Model",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "best": "3"
+    },
+    {
+      "id": "fsr4preset",
+      "label": "FSR 4 preset",
+      "sub": "Sets the render resolution: leave it as the game has it",
+      "section": "FSR",
+      "key": "Fsr4Preset",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    {
+      "id": "interp",
+      "label": "Frame multiplier",
+      "sub": "1 = 2X, 2 = 3X, 3 = 4X; with dynamic MFG this is the ceiling",
+      "section": "XeFG",
+      "key": "InterpolationCount",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "1",
+        "2",
+        "3"
+      ],
+      "best": "2"
+    },
+    {
+      "id": "dmfg",
+      "label": "Dynamic MFG",
+      "sub": "Changes the multiplier on the fly to hold the target",
+      "section": "XeFG",
+      "key": "DynamicMFG",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "true",
+        "false"
+      ],
+      "best": "true"
+    },
+    {
+      "id": "lowlat",
+      "label": "Low latency",
+      "sub": "auto keeps the game own Reflex",
+      "section": "fakenvapi",
+      "key": "LowLatencyOutput",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "2",
+        "3",
+        "4",
+        "6",
+        "7",
+        "8"
+      ],
+      "best": "auto"
     }
   ]
 }

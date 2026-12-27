@@ -28,11 +28,11 @@ own. The seed values come from his two statements (17 W / 60 cap / dynamic MFG o
 |---|---|---|---|
 | Upscaler | `Upscalers/Dx12Upscaler` | `ffx` | FSR 4 through ILION |
 | FSR 4 model | `FSR/Fsr4Model` | `3` (INT8 Lite) | the lightest model: the ini says it *"only uses standard shader features so it can run on any GPU"*. FP8 needs RDNA 4 (or RDNA 3 under Linux with the WMMA workaround), so it is out here; INT8 and INT8 RDNA2 do run on this chip, but Lite is the cheapest, which is what "low impact" asks for |
-| Preset | `FSR/Fsr4Preset` | `2` (Balanced) | his "best FPS at least battery without hurting quality much" |
+| Preset | `FSR/Fsr4Preset` | **not written** | it sets the internal render resolution (Balanced is about 636p at 1080p out), and his rule for the button is no quality or resolution change, so the game's own preset stands |
 | Frame gen | `FrameGen/Enabled` | `true` | his chain |
 | FG input | `FrameGen/FGInput` | `dlssg` if the game ships DLSSG (nvngx_dlssg.dll, sl.interposer.dll or a streamline folder), else `upscaler` | the ini's own requirement for `dlssg`; the host decides this per game when the button is pressed |
 | FG output | `FrameGen/FGOutput` | `xefg` | the base installs `libxess_fg.dll` and `libxell.dll` |
-| Generated frames | `XeFG/InterpolationCount` | `1` (= 2X, one generated frame) | *"1 = 2X"* in the ini, and the key lives in `[XeFG]`; his "1x gen". 3X is one D-pad press away in Frame gen and needs MFG Unlocker |
+| Generated frames | `XeFG/InterpolationCount` | `2` (= 3X ceiling) | agreed with his x3 baseline; with dynamic MFG this is the ceiling, not a fixed multiplier. Above 2X needs an OptiScaler build that allows it (MFG Unlocker) |
 | Dynamic MFG | `XeFG/DynamicMFG` | `true` | his Dec 20 "dynamic mfg"; with a 2X ceiling this turns frame gen on and off |
 | MFG target | `XeFG/FramerateTargetDMFG` | `60` | his cap |
 | Drop to 1X when close | `XeFG/DynamicAllow1X` | `true` | *"Lets Dynamic MFG turn frame generation off when the game alone gets close enough"* - this is the battery lever |
