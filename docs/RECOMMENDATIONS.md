@@ -78,6 +78,46 @@ better at 45 fps with x3 or 60 with x2. That needs a measurement, so:
 
 So "best for this game" becomes a fact the device recorded, not a claim the widget makes.
 
+## 3b. A recommendation under every setting, not just on the Setup tab
+
+Every row on Upscale, Frame gen and Overlay carries a third line: an arrow, the recommended
+value, and the chip for where it came from. A row with no evidence says **"no recommendation
+for this game"** and carries `NO DATA`. It does not go blank, and it does not borrow the
+neighbour's chip.
+
+What that looks like on a DX12 game today:
+
+| Row | Recommended | Chip | Why |
+|---|---|---|---|
+| Upscaler | `auto` | `ILION` | OptiScaler's documented default per GPU |
+| Frame generation | `on` | `YOUR SETUP` | **inferred**: the DLSSG-to-XeFG chain he described cannot run with frame generation off |
+| Frame gen input | `dlssg` | `YOUR SETUP` | his own description, 2026-12-20 |
+| Frame gen output | `xefg` | `YOUR SETUP` | same |
+| Frame rate limit | `60` | `YOUR Z1E` | his words, 2026-12-20 |
+| Nvngx replacement | - | `NO DATA` | never set, never mentioned |
+| HUD fix, HUD limit | - | `NO DATA` | never set, never mentioned |
+| Overlay menu, Show FPS, Sharpness | - | `NO DATA` | never set, never mentioned |
+
+One inference is marked as one. Everything else is either a quote from him or OptiScaler's own
+default. A row whose chip is `NO DATA` is still adjustable - it just does not pretend to know
+better than he does, and "Apply what is known" skips it.
+
+## 3c. Restarting the game, because ILION only reads settings at launch
+
+An install, or a change to upscaler or frame-gen values, does nothing until the game restarts.
+So the Setup tab grows a restart row, and the confirm card is mandatory:
+
+- **How it closes:** `CloseMainWindow()` first - the normal close, so the game saves and quits
+  the way it wants - and only `Kill()` if it is still running after a wait. Never kill first.
+- **How it relaunches:** through the launcher it came from where we can. For Steam that is
+  `steam://rungameid/<appid>`, and the appid is already in the library record ILION-Setup
+  built. For anything else the exe is started directly, and the card says so in advance rather
+  than pretending it went through Epic or the Xbox app.
+- **What it says:** "Unsaved progress is lost", in the card, before the A press. B is always
+  "not now, I will close it myself".
+- **What happens to the overlay:** Game Bar's overlay is tied to the running game, so the
+  widget closes with it. He reopens Game Bar after the relaunch. The card says that too.
+
 ## 4. What the HUD will not say
 
 - It will not call anything "best" without either ILION's catalog or a measured profile
@@ -100,13 +140,22 @@ Small, because the hard parts already exist:
    values through the same preserving editor.
 3. `MainPage`: the Verify tab becomes the Setup tab - verdict card, recommended rows with
    chips, checks, actions. `PanelFor` already maps rows to tabs, so the layout work is one
-   method plus the new card.
+   method plus the new card. Every setting row grows the third line, fed by a `recommended`
+   field on each row payload: a value plus a chip, or nothing.
+4. `IlionBackend`: a `restart` command - close, wait, kill if needed, relaunch through
+   `steam://rungameid/<id>` for Steam and the exe otherwise, reporting which route it used.
+   The widget asks first and says what will be lost.
 
 ## 6. The renders
 
-`docs/screens/hud-tab0-setup-*.png`, 440x640 at 2x, the real widget size:
+`docs/screens/`, 440x640 at 2x, the real widget size:
 
-- **ready** - everything in place, 12 of 12 checks.
-- **differs** - two ini values off, with the exact keys named and "Apply recommended".
-- **apu** - two picked mods that ILION says are not for this chip, and what the HUD does
-  instead of installing them.
+- `hud-tab0-setup-ready` - everything known about this game is in place, one value marked
+  `NO DATA`.
+- `hud-tab0-setup-differs` - two ini values off, the exact keys named, one press to fix.
+- `hud-tab0-setup-apu` - two picked mods ILION says are not for this chip, and what the HUD
+  does instead of installing them.
+- `hud-tab0-framegen-recs` - a controls tab where every row carries its recommendation, and
+  four of seven say they have none.
+- `hud-tab0-restart-confirm` - the restart card, over the tab, with the warning on it.
+- `hud-tab0-restart-needed` - the Setup tab after an install, when a restart is the next step.
