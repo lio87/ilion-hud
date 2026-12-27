@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Ilion.Setup;
 
 namespace IlionHud.Host;
 
