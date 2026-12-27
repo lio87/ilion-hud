@@ -69,3 +69,18 @@ No admin shell, no script execution policy involved.
 
 Open Game Bar (Armoury Crate button on the Ally X, not an Xbox button), open the widgets
 list, pick **Xbox Ally X**. See `docs/ALLY-TEST-PLAN.md`.
+
+## Which configuration, and why the package names a "Debug" framework
+
+`build/build.ps1` builds the widget with `/p:Configuration=Release` (the default), and the host
+with `dotnet publish -c Release --self-contained`. Both are release builds.
+
+The package still declares a dependency on `Microsoft.NET.CoreFramework.Debug.2.2`. That name is
+historical, not a configuration leak: the widget sets `UseDotNetNativeToolchain=false`, so it runs
+on the UWP .NET CoreCLR framework package, and that framework package is the one Microsoft ships
+under the "Debug" name. Turning .NET Native on would replace it with
+`Microsoft.NET.Native.Framework`/`Runtime` and give faster startup, at the cost of a build-time
+AOT step; it is worth trying, but it is a build change, not a performance bug in the shipped app.
+
+Whichever way it goes, the framework packages the app needs are published with every release, so
+a clean machine can install it (see `docs/ALLY-TEST-PLAN.md`, section 0).
