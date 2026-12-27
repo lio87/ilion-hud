@@ -68,13 +68,6 @@
             <PivotItem Header="Update">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,2,8,8">
                     <StackPanel>
-                        <TextBlock FontSize="11" TextWrapping="Wrap" Margin="0,0,0,4"
-                                   Foreground="{StaticResource HudMutedBrush}"
-                                   Text="Paste a read-only key for this repository once. It is saved in Windows Credential Manager, not in the app." />
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBox x:Name="KeyBox" Width="250" FontSize="11" PlaceholderText="github_pat_..." />
-                            <Button Content="Save key" FontSize="11" Margin="6,0,0,0" Click="OnSaveKey" />
-                        </StackPanel>
                         <StackPanel x:Name="PanelUpdate" />
                     </StackPanel>
                 </ScrollViewer>

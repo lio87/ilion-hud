@@ -23,13 +23,13 @@ public static class Updater
     public static string DownloadFolder => Path.Combine(AppPaths.Root, "update");
 
     /// <summary>The newest published build, or null when GitHub has none.</summary>
-    public static Release? Latest(string token, out string? error)
+    public static Release? Latest(string? token, out string? error)
     {
         error = null;
         try
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases?per_page=10");
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (!string.IsNullOrEmpty(token)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             request.Headers.UserAgent.Add(new ProductInfoHeaderValue("XboxAllyX", "1"));
 
             using var response = Http.Send(request);
@@ -84,7 +84,7 @@ public static class Updater
     }
 
     /// <summary>Downloads the package and the x64 framework packages into the update folder.</summary>
-    public static List<string> Download(Release release, string token, out string? error)
+    public static List<string> Download(Release release, string? token, out string? error)
     {
         error = null;
         var files = new List<string>();
@@ -108,7 +108,7 @@ public static class Updater
                 }
 
                 using var request = new HttpRequestMessage(HttpMethod.Get, asset.Url);
-                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                if (!string.IsNullOrEmpty(token)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
                 request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/octet-stream"));
                 request.Headers.UserAgent.Add(new ProductInfoHeaderValue("XboxAllyX", "1"));
 
@@ -158,7 +158,7 @@ public static class Updater
                 var operation = manager.AddPackageAsync(new Uri(msix), dependencies,
                     Windows.Management.Deployment.DeploymentOptions.ForceApplicationShutdown);
                 await operation;
-                report("Updated to " + operation.GetResults().PackageFullName + ". Open Game Bar again.");
+                report("Update installed. Open Game Bar again.");
             }
             catch (Exception ex)
             {

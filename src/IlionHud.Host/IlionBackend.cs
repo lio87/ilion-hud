@@ -1085,8 +1085,8 @@ public sealed class IlionBackend : IDisposable
             ["saved"] = CredentialStore.HasToken,
             ["version"] = Updater.InstalledVersion(),
             ["message"] = CredentialStore.HasToken
-                ? "A key is saved. Checking for updates will use it."
-                : "No key saved yet. Paste a read-only key for this repository once.",
+                ? "A key is saved, which this public repository does not need."
+                : "The repository is public, so no key is needed.",
         });
     }
 
@@ -1106,7 +1106,6 @@ public sealed class IlionBackend : IDisposable
     {
         if (running is not null) return;
         if (_installing || _pendingUpdate is not null) return;
-        if (!CredentialStore.HasToken) return;
         if (DateTime.UtcNow - _lastUpdateCheck < TimeSpan.FromMinutes(30)) return;
 
         _lastUpdateCheck = DateTime.UtcNow;
@@ -1116,8 +1115,6 @@ public sealed class IlionBackend : IDisposable
             try
             {
                 var token = CredentialStore.Read();
-                if (string.IsNullOrEmpty(token)) return;
-
                 var release = Updater.Latest(token, out var error);
                 if (release is null)
                 {
@@ -1154,11 +1151,7 @@ public sealed class IlionBackend : IDisposable
 
     public JsonObject UpdateCheck()
     {
-        var token = CredentialStore.Read();
-        if (string.IsNullOrEmpty(token))
-            return Fail("No key saved. Paste a read-only key for this repository first.");
-
-        var release = Updater.Latest(token, out var error);
+        var release = Updater.Latest(CredentialStore.Read(), out var error);
         if (release is null) return Fail(error ?? "Could not reach GitHub.");
 
         var installed = Updater.InstalledVersion();
@@ -1178,8 +1171,6 @@ public sealed class IlionBackend : IDisposable
     public JsonObject UpdateDownload()
     {
         var token = CredentialStore.Read();
-        if (string.IsNullOrEmpty(token)) return Fail("No key saved.");
-
         var release = Updater.Latest(token, out var error);
         if (release is null) return Fail(error ?? "Could not reach GitHub.");
 

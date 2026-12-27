@@ -843,35 +843,6 @@ namespace IlionHud.Widget
             }
         }
 
-        private void OnSaveKey(object sender, RoutedEventArgs e)
-        {
-            Fire(SaveKeyAsync);
-        }
-
-        private async Task SaveKeyAsync()
-        {
-            var token = KeyBox.Text == null ? "" : KeyBox.Text.Trim();
-            if (token.Length == 0)
-            {
-                SetStatus("Paste the key first.");
-                return;
-            }
-
-            try
-            {
-                var payload = new JsonObject();
-                payload.SetNamedValue("token", JsonValue.CreateStringValue(token));
-
-                var result = await HostBridge.Current.CallAsync(Protocol.CmdSaveKey, payload, 15000);
-                KeyBox.Text = "";
-                SetStatus(result.GetNamedString("message", "Key saved."));
-            }
-            catch (Exception ex)
-            {
-                SetStatus(ex.Message);
-            }
-        }
-
         private async Task UpdateCheckAsync()
         {
             if (_busy) return;
