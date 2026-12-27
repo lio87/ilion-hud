@@ -321,7 +321,7 @@ namespace IlionHud.Widget
 
         private void AddSetup()
         {
-            AddAction("act:best", "Apply best Z1E setup", "One press: the low-wattage set. Same resolution, same quality target", PanelSetup);
+            AddAction("act:best", "Xbox Ally Mode", "One press: the low-wattage Z1E set, with the Unlocker and Lite Lossy. Same resolution, same quality target", PanelSetup);
             AddAction("act:saveprofile", "Save current settings as a profile", "A new profile starts from the one that is active", PanelSetup);
             AddAction("act:ziplogs", "Save log bundle", "Zips the log folder to your Desktop", PanelSetup);
             AddAction("act:addlossy", "Add FSR 4 Lite Lossy", "Downloads the author's build (105 MB), checks its SHA-256, offline games only", PanelSetup);
@@ -525,7 +525,7 @@ namespace IlionHud.Widget
                     Fire(RefreshAsync);
                     break;
                 case "best":
-                    Confirm("apply the best Z1E setup", ApplyBestAsync);
+                    Confirm("turn on Xbox Ally Mode", ApplyBestAsync);
                     break;
                 case "saveprofile":
                     Fire(SaveProfileAsync);
@@ -646,7 +646,7 @@ namespace IlionHud.Widget
         private async Task ApplyBestAsync()
         {
             if (_busy) return;
-            SetBusy(true, "Applying the Z1E setup (downloads on the first run)");
+            SetBusy(true, "Turning on Xbox Ally Mode (downloads on the first run)");
 
             try
             {

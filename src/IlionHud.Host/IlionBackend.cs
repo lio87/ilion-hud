@@ -426,8 +426,8 @@ public sealed class IlionBackend : IDisposable
             ["unlocker"] = "The 3X ceiling needs MFG Unlocker; without it OptiScaler stays at 2X.",
             ["extras"] = parts,
             ["message"] = changed.Count == 0
-                ? "Already the Z1E setup."
-                : $"Z1E setup written ({changed.Count} keys). Restart the game to apply it.",
+                ? "Xbox Ally Mode was already on."
+                : $"Xbox Ally Mode on ({changed.Count} keys). Restart the game to apply it.",
         });
     }
 
