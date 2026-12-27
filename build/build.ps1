@@ -38,21 +38,31 @@ if (-not $msbuild) { throw "MSBuild.exe not found." }
 Write-Host "   $msbuild"
 
 Write-Host "== 3/4 building the widget" -ForegroundColor Cyan
-& $msbuild $widgetProject /restore /t:Build /p:Configuration=$Configuration /p:Platform=x64 /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageDir="$packageDir\" /p:SolutionDir="$root\" /p:AppxPackageSigningEnabled=$($Sign.IsPresent) /v:minimal
+
+# msbuild signs while it packs. Enabling signing without handing it a certificate fails the
+# build, so the certificate goes in with the switch that turns signing on.
+$signingArgs = @("/p:AppxPackageSigningEnabled=false")
+if ($Sign) {
+    if (-not (Test-Path $PfxPath)) { throw "Certificate not found: $PfxPath (run build\make-cert.ps1 first)" }
+    $signingArgs = @(
+        "/p:AppxPackageSigningEnabled=true",
+        "/p:PackageCertificateKeyFile=$PfxPath",
+        "/p:PackageCertificatePassword=$PfxPassword"
+    )
+}
+
+& $msbuild $widgetProject /restore /t:Build /p:Configuration=$Configuration /p:Platform=x64 /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageDir="$packageDir\" /p:SolutionDir="$root\" @signingArgs /v:minimal
 if ($LASTEXITCODE -ne 0) { throw "widget build failed" }
 
 $msix = Get-ChildItem -Path $packageDir -Recurse -Filter *.msix | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if (-not $msix) { throw "No .msix produced under $packageDir" }
 Write-Host "   $($msix.FullName)"
 
+Write-Host "== 4/4 checking the package" -ForegroundColor Cyan
 if ($Sign) {
-    Write-Host "== 4/4 signing" -ForegroundColor Cyan
-    if (-not (Test-Path $PfxPath)) { throw "Certificate not found: $PfxPath (run build\make-cert.ps1 first)" }
-    $signtool = & $vswhere -latest -find "**\signtool.exe" | Select-Object -First 1
-    if (-not $signtool) { throw "signtool.exe not found in the Windows SDK." }
-    & $signtool sign /fd SHA256 /f $PfxPath /p $PfxPassword $msix.FullName
-    if ($LASTEXITCODE -ne 0) { throw "signing failed" }
-    Write-Host "   signed $($msix.Name)"
+    Write-Host "   signed by msbuild with $PfxPath"
+} else {
+    Write-Host "   unsigned: install it only after signing, or pass -Sign"
 }
 
 Write-Host ""
