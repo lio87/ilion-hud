@@ -54,6 +54,9 @@ public static class Log
         }
     }
 
+    /// <summary>The folder the widget can read, for a file that has to outlive this process.</summary>
+    public static string? SharedFolder() => PackageFolder();
+
     /// <summary>The package's LocalState folder, found through the package identity this process has.</summary>
     private static string? PackageFolder()
     {

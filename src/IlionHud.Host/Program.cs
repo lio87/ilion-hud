@@ -18,6 +18,20 @@ internal static class Program
             return 0;
         }
 
+        // A marker in the folder the widget can read: it separates "the host never started" from
+        // "the host started and could not reach the widget", which look identical on screen.
+        try
+        {
+            var shared = Log.SharedFolder();
+            if (shared is not null)
+                File.WriteAllText(Path.Combine(shared, "host.started"),
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " pid " + Environment.ProcessId);
+        }
+        catch
+        {
+            // The marker is a courtesy, never a reason to fail.
+        }
+
         using var single = new Mutex(true, @"Local\IlionHud.Host", out var isFirst);
         if (!isFirst)
         {

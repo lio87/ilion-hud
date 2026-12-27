@@ -125,11 +125,31 @@ namespace IlionHud.Widget.Services
             _waiting = null;
             if (finished != waiting.Task)
             {
-                if (LastStartError.Length == 0) LastStartError = "the host started but never connected within " + (timeoutMs / 1000) + "s";
+                if (LastStartError.Length == 0)
+                {
+                    var marker = StartedMarker();
+                    LastStartError = marker.Length > 0
+                        ? "the host started (" + marker + ") but never reached the widget"
+                        : "the host never started at all (no marker in the package folder)";
+                }
                 return null;
             }
             LastStartError = "";
             return waiting.Task.Result;
+        }
+
+        /// <summary>What the host wrote into the package folder when it started, if it did.</summary>
+        private static string StartedMarker()
+        {
+            try
+            {
+                var path = System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "host.started");
+                return System.IO.File.Exists(path) ? System.IO.File.ReadAllText(path).Trim() : "";
+            }
+            catch
+            {
+                return "";
+            }
         }
 
         private void OnRequestReceived(AppServiceConnection sender, AppServiceRequestReceivedEventArgs args)

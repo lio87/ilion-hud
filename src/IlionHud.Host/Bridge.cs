@@ -42,10 +42,20 @@ internal sealed class Bridge
             AppServiceName = Protocol.ServiceName,
         };
 
-        var status = await _connection.OpenAsync();
+        // The widget may still be wiring its side up when this process starts, so a first refusal is
+        // not the answer: it is tried again for a few seconds before giving up.
+        AppServiceConnectionStatus status = AppServiceConnectionStatus.Unknown;
+        for (var attempt = 1; attempt <= 6; attempt++)
+        {
+            status = await _connection.OpenAsync();
+            if (status == AppServiceConnectionStatus.Success) break;
+            Log.Warn($"AppService open attempt {attempt}: {status}");
+            if (attempt < 6) await Task.Delay(1000, token);
+        }
+
         if (status != AppServiceConnectionStatus.Success)
         {
-            Log.Error($"AppService open failed: {status}");
+            Log.Error($"AppService open failed after 6 attempts: {status}");
             return 2;
         }
 
