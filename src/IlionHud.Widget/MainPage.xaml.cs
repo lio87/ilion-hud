@@ -1081,6 +1081,31 @@ namespace IlionHud.Widget
         {
             StatusLine.Text = string.IsNullOrEmpty(message) ? "" : message;
             WriteLog(message);
+
+            // If the host never answered, its own last line is the only real evidence on this machine.
+            if (!string.IsNullOrEmpty(message) && message.IndexOf("host did not start", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                var hostSaid = LastHostLogLine();
+                if (hostSaid.Length > 0) StatusLine.Text = message + " Host log: " + hostSaid;
+            }
+        }
+
+        /// <summary>The last line the host wrote into the package's folder, if there is one.</summary>
+        private static string LastHostLogLine()
+        {
+            try
+            {
+                var path = System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "host.log");
+                if (!System.IO.File.Exists(path)) return "";
+                var lines = System.IO.File.ReadAllLines(path);
+                for (var i = lines.Length - 1; i >= 0 && i > lines.Length - 6; i--)
+                    if (!string.IsNullOrWhiteSpace(lines[i])) return lines[i].Trim();
+            }
+            catch
+            {
+                // No log is not an error of its own.
+            }
+            return "";
         }
 
         /// <summary>

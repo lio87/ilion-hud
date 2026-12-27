@@ -37,5 +37,20 @@ public static class Log
         {
             // Logging must never take the host down.
         }
+
+        // The same line in the package's own folder, which the widget can read. Without this, a
+        // host that dies before it can answer leaves the widget with nothing to show.
+        try
+        {
+            lock (Gate)
+            {
+                var folder = Windows.Storage.ApplicationData.Current.LocalFolder.Path;
+                File.AppendAllText(Path.Combine(folder, "host.log"), line + Environment.NewLine, Encoding.UTF8);
+            }
+        }
+        catch
+        {
+            // Not inside the package: the file log above is the one that matters there.
+        }
     }
 }
