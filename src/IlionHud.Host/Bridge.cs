@@ -202,6 +202,12 @@ internal sealed class Bridge
             case Protocol.CmdRestart:
                 return _backend.RestartGame();
 
+            case Protocol.CmdBackupOld:
+                return _backend.BackupOld();
+
+            case Protocol.CmdRestoreOld:
+                return _backend.RestoreOld(args?["id"]?.GetValue<string>());
+
             case Protocol.CmdOpenLogFolder:
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {

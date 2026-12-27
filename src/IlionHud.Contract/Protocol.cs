@@ -38,6 +38,8 @@ namespace IlionHud.Contract
         public const string CmdZipLogs = "ziplogs";
         public const string CmdAddLossy = "addlossy";
         public const string CmdRestart = "restart";
+        public const string CmdBackupOld = "backupold";
+        public const string CmdRestoreOld = "restoreold";
 
         // host -> widget (fire-and-forget notice; the widget answers with an empty ok)
         public const string CmdEvent = "event";

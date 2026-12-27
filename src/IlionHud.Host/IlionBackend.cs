@@ -146,8 +146,21 @@ public sealed class IlionBackend : IDisposable
                 ["method"] = detection.Method,
                 ["ambiguous"] = detection.Ambiguous,
                 ["ini"] = detection.IniPath is null ? null : Path.GetFileName(detection.IniPath),
+                ["ilionVersion"] = _engine.Base.Engine.Version,
             };
         }
+
+        var backups = new JsonArray();
+        foreach (var backup in OldOptiScalerBackup.List(game.Name))
+        {
+            backups.Add(new JsonObject
+            {
+                ["id"] = backup.Id,
+                ["when"] = backup.When,
+                ["files"] = backup.Files.Count,
+            });
+        }
+        json["oldBackups"] = backups;
 
         json["safety"] = new JsonObject
         {
@@ -295,6 +308,21 @@ public sealed class IlionBackend : IDisposable
         var existing = SetupEngine.InstalledIlion(exeDir);
         if (existing is not null)
             return Fail($"ILION {existing} is already installed here. Use Verify, or open ILION Setup on the desktop to change it.");
+
+        // Anything already here is saved before the engine replaces it, and a failed save stops the install.
+        var existingOpti = OptiScalerDetection.Inspect(exeDir, null);
+        if (existingOpti.Binary is not null)
+        {
+            try
+            {
+                OldOptiScalerBackup.Create(exeDir, game.Name, existingOpti.Binary, existingOpti.Version);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Could not save the OptiScaler that is already here", ex);
+                return Fail("Could not save the OptiScaler that is already in this game, so nothing was changed: " + ex.Message);
+            }
+        }
 
         _installing = true;
         _ = Task.Run(async () =>
@@ -808,6 +836,68 @@ public sealed class IlionBackend : IDisposable
         if (json is null) return "done";
         try { return JsonNode.Parse(json)?["message"]?.GetValue<string>() ?? "done"; }
         catch { return "done"; }
+    }
+
+    // ------------------------------------------------------------------ the OptiScaler that was already here
+
+    /// <summary>Saves the loader, config and OptiScaler folder of an install that is not ILION's.</summary>
+    public JsonObject BackupOld()
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null) return Fail("No game selected.");
+        if (exeDir is null) return Fail("No game folder.");
+
+        var detection = OptiScalerDetection.Inspect(exeDir, null);
+        if (detection.Binary is null) return Fail("No OptiScaler found in this game folder.");
+
+        try
+        {
+            var manifest = OldOptiScalerBackup.Create(exeDir, game.Name, detection.Binary, detection.Version);
+            if (manifest is null) return Fail("There was nothing to save.");
+
+            return Ok(new JsonObject
+            {
+                ["id"] = manifest.Id,
+                ["files"] = manifest.Files.Count,
+                ["message"] = $"Saved {manifest.Files.Count} file(s) of the OptiScaler that was here, as {manifest.Id}.",
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Backup of the existing OptiScaler failed", ex);
+            return Fail("Could not save it: " + ex.Message);
+        }
+    }
+
+    public JsonObject RestoreOld(string? id)
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null) return Fail("No game selected.");
+        if (exeDir is null) return Fail("No game folder.");
+
+        var safety = AntiCheat.Scan(exeDir);
+        if (safety.Protected) return Fail(safety.Problem ?? "This game folder is protected, so nothing is written.");
+
+        var backups = OldOptiScalerBackup.List(game.Name);
+        if (backups.Count == 0) return Fail("No backup of an older OptiScaler is saved for this game.");
+
+        var chosen = id is null ? backups[0] : backups.FirstOrDefault(b => b.Id == id) ?? backups[0];
+
+        try
+        {
+            var restored = OldOptiScalerBackup.Restore(exeDir, chosen.Id);
+            return Ok(new JsonObject
+            {
+                ["id"] = chosen.Id,
+                ["files"] = restored.Count,
+                ["message"] = $"Put back {restored.Count} file(s) from {chosen.Id}. Restart the game.",
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Restore of the old OptiScaler failed", ex);
+            return Fail(ex.Message);
+        }
     }
 
     // ------------------------------------------------------------------ restart the game

@@ -271,6 +271,7 @@ namespace IlionHud.Widget
             AddSetup();
             AddVariants(status);
             AddOldOptiscaler(status);
+            AddOldBackups(status);
         }
 
         private void AddSettings(JsonArray settings)
@@ -341,11 +342,29 @@ namespace IlionHud.Widget
             var version = old.GetNamedString("version", "");
             var ini = old.GetNamedString("ini", "");
 
-            var text = binary + (version.Length > 0 ? " " + version : "") + ", not ILION.";
+            var ilionVersion = old.GetNamedString("ilionVersion", "");
+
+            var text = binary + (version.Length > 0 ? " " + version : "") + " (its own versioning), not ILION.";
+            if (ilionVersion.Length > 0)
+                text += " XAX installs ILION " + ilionVersion + ", a different build of OptiScaler with ILION's additions.";
             if (ini.Length > 0) text += " Its config: " + ini + ".";
-            text += " Install ILION backs it up and replaces it; Undo puts it back.";
+            text += " Nothing changes unless you press Install ILION.";
 
             AddInfo("OptiScaler already in this game", text);
+
+            AddAction("act:backupold", "Save the OptiScaler that is here", "Its loader, config and folder, before anything changes them", PanelSetup);
+
+        }
+
+        /// <summary>The restore row stays reachable after ILION is installed, when the row above is gone.</summary>
+        private void AddOldBackups(JsonObject status)
+        {
+            var backups = status.GetNamedArray("oldBackups", null);
+            if (backups == null || backups.Count == 0) return;
+
+            var newest = backups.GetObjectAt(0);
+            AddAction("act:restoreold", "Put the saved OptiScaler back",
+                newest.GetNamedString("when", "") + " · " + newest.GetNamedNumber("files", 0) + " files saved", PanelSetup);
         }
 
         private void AddVariants(JsonObject status)
@@ -556,6 +575,12 @@ namespace IlionHud.Widget
                 case "restart":
                     Confirm("restart the game", RestartAsync);
                     break;
+                case "backupold":
+                    Fire(BackupOldAsync);
+                    break;
+                case "restoreold":
+                    Confirm("put the saved OptiScaler back", RestoreOldAsync);
+                    break;
             }
         }
 
@@ -751,6 +776,48 @@ namespace IlionHud.Widget
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdAddLossy, null, 600000);
                 SetStatus(result.GetNamedString("message", "Installed."));
+                await RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task BackupOldAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Saving the OptiScaler that is here");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdBackupOld, null, 120000);
+                SetStatus(result.GetNamedString("message", "Saved."));
+                await RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task RestoreOldAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Putting it back");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdRestoreOld, null, 120000);
+                SetStatus(result.GetNamedString("message", "Restored."));
                 await RefreshAsync();
             }
             catch (Exception ex)
