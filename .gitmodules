@@ -1,0 +1,4 @@
+[submodule "third_party/ILION-Setup"]
+	path = third_party/ILION-Setup
+	url = https://github.com/ENE4S/ILION-Setup.git
+	branch = main

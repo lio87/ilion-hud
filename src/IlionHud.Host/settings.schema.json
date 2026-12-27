@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "note": "Rows are only offered when the game's own OptiScaler.ini already contains that section and key, so the HUD can never invent a key. Names, sections and allowed values are taken from OptiScaler.ini as published in optiscaler/OptiScaler (master). 'api' limits a row to the API the game uses: OptiScaler.ini carries one upscaler per API, and showing the DX11 row in a DX12 game would be noise.",
+  "rows": [
+    {
+      "id": "upscaler",
+      "label": "Upscaler",
+      "sub": "Model ILION loads for this game",
+      "section": "Upscalers",
+      "key": "Dx12Upscaler",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "dlss",
+        "ffx",
+        "fsr22",
+        "fsr21",
+        "xess"
+      ]
+    },
+    {
+      "id": "upscaler11",
+      "label": "Upscaler (DX11)",
+      "sub": "Only used by DX11 games",
+      "section": "Upscalers",
+      "key": "Dx11Upscaler",
+      "kind": "choice",
+      "api": "dx11",
+      "options": [
+        "auto",
+        "fsr22",
+        "fsr31",
+        "xess",
+        "xess_12",
+        "fsr21_12",
+        "fsr22_12",
+        "ffx_12",
+        "dlss"
+      ]
+    },
+    {
+      "id": "upscalervk",
+      "label": "Upscaler (Vulkan)",
+      "sub": "Only used by Vulkan games",
+      "section": "Upscalers",
+      "key": "VulkanUpscaler",
+      "kind": "choice",
+      "api": "vulkan",
+      "options": [
+        "auto",
+        "fsr21",
+        "fsr22",
+        "ffx",
+        "xess",
+        "fsr21_12",
+        "ffx_12",
+        "dlss"
+      ]
+    },
+    {
+      "id": "rr",
+      "label": "Ray reconstruction",
+      "sub": "What runs the game's ray reconstruction",
+      "section": "Upscalers",
+      "key": "RRUpscaler",
+      "kind": "choice",
+      "options": [
+        "auto",
+        "dlssd",
+        "xess",
+        "fsr21",
+        "fsr22",
+        "ffx",
+        "dlss"
+      ]
+    },
+    {
+      "id": "rrregular",
+      "label": "Regular upscalers for RR",
+      "sub": "Lets a normal upscaler run RR; usually noisy",
+      "section": "Upscalers",
+      "key": "RRAllowRegularUpscalers",
+      "kind": "choice",
+      "options": [
+        "auto",
+        "false",
+        "true"
+      ]
+    },
+    {
+      "id": "fg",
+      "label": "Frame generation",
+      "sub": "Master switch",
+      "section": "FrameGen",
+      "key": "Enabled",
+      "kind": "choice",
+      "options": [
+        "auto",
+        "true",
+        "false"
+      ]
+    },
+    {
+      "id": "fginput",
+      "label": "Frame gen input",
+      "sub": "What feeds the generator",
+      "section": "FrameGen",
+      "key": "FGInput",
+      "kind": "choice",
+      "options": [
+        "auto",
+        "nofg",
+        "dlssg",
+        "nvngxfg",
+        "fsrfg",
+        "upscaler",
+        "fsrfg30",
+        "xefg"
+      ]
+    },
+    {
+      "id": "fgoutput",
+      "label": "Frame gen output",
+      "sub": "Which generator runs",
+      "section": "FrameGen",
+      "key": "FGOutput",
+      "kind": "choice",
+      "options": [
+        "auto",
+        "nofg",
+        "fsrfg",
+        "xefg",
+        "dlssg",
+        "flipmeter"
+      ]
+    },
+    {
+      "id": "fgreplace",
+      "label": "Nvngx replacement",
+      "sub": "Only matters for FGInput=nvngxfg or FGOutput=dlssg",
+      "section": "FrameGen",
+      "key": "FGNvngxReplacement",
+      "kind": "choice",
+      "options": [
+        "auto",
+        "None",
+        "Nukems",
+        "Arturs",
+        "FFX"
+      ]
+    },
+    {
+      "id": "hudfix",
+      "label": "HUD fix",
+      "sub": "Keeps the UI out of the generated frames",
+      "section": "OptiFG",
+      "key": "HUDFix",
+      "kind": "choice",
+      "options": [
+        "auto",
+        "true",
+        "false"
+      ]
+    },
+    {
+      "id": "hudlimit",
+      "label": "HUD limit",
+      "sub": "Delays the HUDless capture; higher is riskier",
+      "section": "OptiFG",
+      "key": "HUDLimit",
+      "kind": "number",
+      "step": 1,
+      "min": 0,
+      "max": 8
+    },
+    {
+      "id": "limit",
+      "label": "Frame rate limit",
+      "sub": "Uses Reflex when the game has it; 0 disables",
+      "section": "Framerate",
+      "key": "FramerateLimit",
+      "kind": "number",
+      "step": 5,
+      "min": 0,
+      "max": 240
+    },
+    {
+      "id": "overlay",
+      "label": "Overlay menu",
+      "sub": "ILION's own menu, opened with the hotkey",
+      "section": "Menu",
+      "key": "OverlayMenu",
+      "kind": "choice",
+      "options": [
+        "auto",
+        "true",
+        "false"
+      ]
+    },
+    {
+      "id": "fps",
+      "label": "Show FPS",
+      "sub": "ILION's own counter",
+      "section": "Menu",
+      "key": "ShowFps",
+      "kind": "choice",
+      "options": [
+        "auto",
+        "true",
+        "false"
+      ]
+    },
+    {
+      "id": "sharp",
+      "label": "Sharpness",
+      "sub": "RCAS strength",
+      "section": "Sharpness",
+      "key": "Sharpness",
+      "kind": "number",
+      "step": 1,
+      "min": 0,
+      "max": 100
+    }
+  ]
+}

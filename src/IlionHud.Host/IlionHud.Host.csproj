@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <AssemblyName>IlionHud.Host</AssemblyName>
+    <RootNamespace>IlionHud.Host</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>$(IlionHudVersion)</Version>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\IlionHud.Contract\IlionHud.Contract.csproj" />
+    <!-- ILION-Setup as a library: install, hashing, backups and rollback stay ILION's own code. -->
+    <ProjectReference Include="$(IlionSetupDir)\Setup.Core\Setup.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The signed manifests ILION-Setup ships inside its exe. Same files, same origin. -->
+    <Content Include="$(IlionSetupDir)\Manifiestos\base-congelada.json" Link="data\base-congelada.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(IlionSetupDir)\Setup\Assets\catalogo-2.json" Link="data\catalogo-2.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(IlionSetupDir)\Setup\Assets\catalogo.json" Link="data\catalogo.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(IlionSetupDir)\Setup\Assets\arquitecturas.json" Link="data\arquitecturas.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(IlionSetupDir)\Setup\Assets\clave-publica.txt" Link="data\clave-publica.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="settings.schema.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="CheckIlionSubmodule" BeforeTargets="ResolveProjectReferences">
+    <Error Condition="!Exists('$(IlionSetupDir)\Setup.Core\Setup.Core.csproj')"
+           Text="ILION-Setup is missing. Run: git submodule update --init --recursive" />
+  </Target>
+</Project>

@@ -1,0 +1,38 @@
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  msix:
+    # UWP needs the Windows SDK and the UWP workload; the 2022 image ships both.
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Self-signed certificate
+        shell: pwsh
+        run: ./build/make-cert.ps1
+
+      - name: Build package
+        shell: pwsh
+        run: ./build/build.ps1 -Configuration Release -Sign
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ILION-HUD-msix
+          path: |
+            AppPackages/**/*.msix
+            build/ilionhud.cer
+          if-no-files-found: error

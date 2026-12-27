@@ -1,0 +1,37 @@
+namespace IlionHud.Contract
+{
+    /// <summary>
+    /// The wire contract between the widget (AppService server) and the full-trust host
+    /// (AppService client). One ValueSet per call: "cmd" + optional "json", answered with
+    /// {"ok":bool,"json":string,"error":string}.
+    /// </summary>
+    public static class Protocol
+    {
+        /// <summary>AppService name. Must match Package.appxmanifest and the host.</summary>
+        public const string ServiceName = "com.ilionhud.bridge";
+
+        /// <summary>FullTrustProcessLauncher ParameterGroup for the normal (idle) launch.</summary>
+        public const string FullTrustGroup = "Widget";
+
+        /// <summary>Bumped when a payload shape changes; the widget refuses a host it does not understand.</summary>
+        public const int Version = 1;
+
+        // ValueSet keys
+        public const string KeyCommand = "cmd";
+        public const string KeyJson = "json";
+        public const string KeyOk = "ok";
+        public const string KeyError = "error";
+
+        // widget -> host
+        public const string CmdPing = "ping";
+        public const string CmdStatus = "status";
+        public const string CmdSetSetting = "set";
+        public const string CmdVerify = "verify";
+        public const string CmdInstall = "install";
+        public const string CmdRollback = "rollback";
+        public const string CmdOpenLogFolder = "openlog";
+
+        // host -> widget (fire-and-forget notice; the widget answers with an empty ok)
+        public const string CmdEvent = "event";
+    }
+}

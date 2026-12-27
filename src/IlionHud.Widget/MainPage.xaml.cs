@@ -1,0 +1,603 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using IlionHud.Contract;
+using IlionHud.Widget.Controls;
+using IlionHud.Widget.Services;
+using Windows.Data.Json;
+using Windows.System;
+using Windows.UI.Core;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
+
+namespace IlionHud.Widget
+{
+    /// <summary>
+    /// The HUD itself. Four tabs, one row per control, every row reachable with the D-pad.
+    /// Nothing here decides anything about a game: it asks the host and draws the answer.
+    /// </summary>
+    public sealed partial class MainPage : Page
+    {
+        private const int TabCount = 4;
+
+        private readonly Dictionary<string, JsonObject> _meta = new Dictionary<string, JsonObject>();
+        private readonly List<HudRow> _rows = new List<HudRow>();
+
+        private bool _busy;
+        private string _confirmId;
+        private DateTime _confirmUntil = DateTime.MinValue;
+
+        public MainPage()
+        {
+            InitializeComponent();
+            Loaded += OnLoaded;
+            Unloaded += OnUnloaded;
+        }
+
+        // ------------------------------------------------------------------ life
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            var core = Window.Current == null ? null : Window.Current.CoreWindow;
+            if (core != null) core.KeyDown += OnKeyDown;
+            HostBridge.Current.Notice += OnNotice;
+            Fire(RefreshAsync);
+        }
+
+        private void OnUnloaded(object sender, RoutedEventArgs e)
+        {
+            var core = Window.Current == null ? null : Window.Current.CoreWindow;
+            if (core != null) core.KeyDown -= OnKeyDown;
+            HostBridge.Current.Notice -= OnNotice;
+        }
+
+        // ------------------------------------------------------------------ controller
+
+        private void OnKeyDown(CoreWindow sender, KeyEventArgs args)
+        {
+            var handled = true;
+
+            switch (args.VirtualKey)
+            {
+                case VirtualKey.GamepadDPadUp:
+                case VirtualKey.Up:
+                    Move(-1);
+                    break;
+                case VirtualKey.GamepadDPadDown:
+                case VirtualKey.Down:
+                    Move(1);
+                    break;
+                case VirtualKey.GamepadDPadLeft:
+                case VirtualKey.Left:
+                    AdjustFocused(-1);
+                    break;
+                case VirtualKey.GamepadDPadRight:
+                case VirtualKey.Right:
+                    AdjustFocused(1);
+                    break;
+                case VirtualKey.GamepadA:
+                case VirtualKey.Enter:
+                    PressFocused();
+                    break;
+                case VirtualKey.GamepadB:
+                case VirtualKey.Escape:
+                    Back();
+                    break;
+                case VirtualKey.GamepadX:
+                    Fire(RefreshAsync);
+                    break;
+                case VirtualKey.GamepadY:
+                    Fire(VerifyAsync);
+                    break;
+                case VirtualKey.GamepadLeftShoulder:
+                    ShiftTab(-1);
+                    break;
+                case VirtualKey.GamepadRightShoulder:
+                    ShiftTab(1);
+                    break;
+                default:
+                    handled = false;
+                    break;
+            }
+
+            if (handled) args.Handled = true;
+        }
+
+        private void Move(int delta)
+        {
+            var rows = NavigableRows();
+            if (rows.Count == 0) return;
+
+            var index = rows.IndexOf(FocusedRow());
+            index = index < 0 ? 0 : Math.Max(0, Math.Min(rows.Count - 1, index + delta));
+
+            var target = rows[index];
+            target.Focus(FocusState.Keyboard);
+            target.StartBringIntoView();
+        }
+
+        private void AdjustFocused(int delta)
+        {
+            var row = FocusedRow();
+            if (row == null) return;
+            row.Adjust(delta);
+        }
+
+        private void PressFocused()
+        {
+            var row = FocusedRow();
+            if (row == null)
+            {
+                var rows = NavigableRows();
+                if (rows.Count > 0) rows[0].Focus(FocusState.Keyboard);
+                return;
+            }
+
+            row.Press();
+        }
+
+        private void ShiftTab(int delta)
+        {
+            var index = (Tabs.SelectedIndex + delta + TabCount) % TabCount;
+            Tabs.SelectedIndex = index;
+
+            var rows = NavigableRows();
+            if (rows.Count > 0)
+            {
+                rows[0].Focus(FocusState.Keyboard);
+                rows[0].StartBringIntoView();
+            }
+        }
+
+        private void Back()
+        {
+            if (_confirmId != null)
+            {
+                _confirmId = null;
+                SetStatus("Cancelled.");
+                return;
+            }
+
+            var widget = App.CurrentWidget;
+            if (widget != null)
+            {
+                widget.Close();
+                return;
+            }
+
+            ShiftTab(-1);
+        }
+
+        private HudRow FocusedRow()
+        {
+            var focused = FocusManager.GetFocusedElement();
+            return focused as HudRow;
+        }
+
+        private StackPanel ActivePanel()
+        {
+            switch (Tabs.SelectedIndex)
+            {
+                case 0: return PanelUpscale;
+                case 1: return PanelFrameGen;
+                case 2: return PanelOverlay;
+                default: return PanelVerify;
+            }
+        }
+
+        private List<HudRow> NavigableRows()
+        {
+            var panel = ActivePanel();
+            return _rows.Where(r => r.Navigable && ReferenceEquals(r.Parent, panel)).ToList();
+        }
+
+        // ------------------------------------------------------------------ data
+
+        private async Task RefreshAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Reading this game");
+
+            try
+            {
+                var status = await HostBridge.Current.CallAsync(Protocol.CmdStatus, null, 25000);
+                Render(status);
+                SetStatus("Ready.");
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private void Render(JsonObject status)
+        {
+            ClearAll();
+
+            var game = status.GetNamedObject("game", null);
+            if (game == null)
+            {
+                GameName.Text = "No game found";
+                GameMeta.Text = "Start a game, then reopen this widget";
+                BadgeLine.Text = "Your libraries were scanned; nothing is running.";
+                AddActions();
+                return;
+            }
+
+            GameName.Text = game.GetNamedString("name", "Game");
+
+            var platform = game.GetNamedString("platform", "");
+            var running = game.GetNamedBoolean("running", false);
+            GameMeta.Text = (platform.Length > 0 ? platform : "Game") + (running ? " · running" : " · not running");
+
+            var ilion = status.GetNamedObject("ilion", null);
+            var installed = ilion != null && ilion.GetNamedBoolean("installed", false);
+            var version = ilion == null ? "" : ilion.GetNamedString("version", "");
+            var binary = ilion == null ? "" : ilion.GetNamedString("binary", "");
+
+            if (installed)
+            {
+                BadgeLine.Text = "ILION " + version + (binary.Length > 0 ? " · " + binary : "") + " · " + status.GetNamedString("gpu", "GPU");
+            }
+            else
+            {
+                BadgeLine.Text = "ILION is not installed in this game";
+            }
+
+            var safety = status.GetNamedObject("safety", null);
+            if (safety != null && safety.GetNamedBoolean("antiCheat", false))
+                BadgeLine.Text = "Anti-cheat detected · single player only";
+
+            AddSettings(status.GetNamedArray("settings", null));
+            AddActions();
+        }
+
+        private void AddSettings(JsonArray settings)
+        {
+            if (settings == null) return;
+
+            for (uint i = 0; i < settings.Count; i++)
+            {
+                var item = settings.GetObjectAt(i);
+                var id = item.GetNamedString("id", "");
+                if (id.Length == 0) continue;
+
+                var kind = item.GetNamedString("kind", "choice");
+                var row = new HudRow { RowId = id, Kind = kind };
+                row.SetTitle(item.GetNamedString("label", id));
+                row.SetSub(item.GetNamedString("sub", ""));
+                row.SetValue(item.GetNamedString("value", ""));
+                row.ShowChevron(kind == "choice" || kind == "number");
+                row.Pressed += OnRowPressed;
+                row.Adjusted += OnRowAdjusted;
+
+                _meta[id] = item;
+                _rows.Add(row);
+                PanelFor(id).Children.Add(row);
+            }
+        }
+
+        private StackPanel PanelFor(string id)
+        {
+            switch (id)
+            {
+                case "fg":
+                case "fginput":
+                case "fgoutput":
+                case "fgreplace":
+                case "hudfix":
+                case "hudlimit":
+                case "limit":
+                    return PanelFrameGen;
+                case "overlay":
+                case "fps":
+                    return PanelOverlay;
+                default:
+                    return PanelUpscale;
+            }
+        }
+
+        private void AddActions()
+        {
+            AddAction("act:verify", "Verify & repair", "Compare every file with the ILION base", PanelVerify);
+            AddAction("act:install", "Install ILION", "Engine and base, verified by SHA-256", PanelVerify);
+            AddAction("act:rollback", "Undo last change", "Put back what ILION Setup replaced", PanelVerify);
+            AddAction("act:log", "Open log folder", "What the host did, newest first", PanelVerify);
+            AddAction("act:refresh", "Refresh", "Read the game again", PanelVerify);
+        }
+
+        private void AddAction(string id, string title, string sub, Panel panel)
+        {
+            var row = new HudRow { RowId = id, Kind = "action" };
+            row.SetTitle(title);
+            row.SetSub(sub);
+            row.SetValue("A");
+            row.Pressed += OnRowPressed;
+            _rows.Add(row);
+            panel.Children.Add(row);
+        }
+
+        // ------------------------------------------------------------------ interaction
+
+        private void OnRowPressed(object sender, EventArgs e)
+        {
+            var row = sender as HudRow;
+            if (row == null) return;
+
+            if (row.RowId.StartsWith("act:", StringComparison.Ordinal))
+            {
+                RunAction(row.RowId.Substring(4));
+                return;
+            }
+
+            Cycle(row, 1);
+        }
+
+        private void OnRowAdjusted(object sender, int delta)
+        {
+            var row = sender as HudRow;
+            if (row == null || row.RowId.StartsWith("act:", StringComparison.Ordinal)) return;
+            Cycle(row, delta);
+        }
+
+        private void Cycle(HudRow row, int delta)
+        {
+            JsonObject meta;
+            if (!_meta.TryGetValue(row.RowId, out meta)) return;
+
+            var kind = meta.GetNamedString("kind", "choice");
+            var current = meta.GetNamedString("value", "");
+            string next;
+
+            if (kind == "number")
+            {
+                double value;
+                if (!double.TryParse(current, NumberStyles.Float, CultureInfo.InvariantCulture, out value)) value = 0;
+
+                var step = meta.GetNamedNumber("step", 1);
+                var min = meta.GetNamedNumber("min", 0);
+                var max = meta.GetNamedNumber("max", 100);
+                value = Math.Min(max, Math.Max(min, value + delta * step));
+                next = value.ToString("0.###", CultureInfo.InvariantCulture);
+            }
+            else
+            {
+                var options = new List<string>();
+                var array = meta.GetNamedArray("options", null);
+                if (array != null)
+                    for (uint i = 0; i < array.Count; i++) options.Add(array.GetStringAt(i));
+
+                if (options.Count == 0) options.AddRange(new[] { "auto", "true", "false" });
+
+                var index = options.FindIndex(o => string.Equals(o, current, StringComparison.OrdinalIgnoreCase));
+                next = options[((index < 0 ? 0 : index) + delta + options.Count * 2) % options.Count];
+            }
+
+            Fire(() => SetSettingAsync(row, next));
+        }
+
+        private async Task SetSettingAsync(HudRow row, string value)
+        {
+            row.SetValue(value);
+            SetStatus("Saving…");
+
+            try
+            {
+                var payload = new JsonObject();
+                payload.SetNamedValue("id", JsonValue.CreateStringValue(row.RowId));
+                payload.SetNamedValue("value", JsonValue.CreateStringValue(value));
+
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdSetSetting, payload, 15000);
+                var changed = result.GetNamedBoolean("changed", false);
+                var restart = result.GetNamedBoolean("restart", false);
+
+                JsonObject meta;
+                if (_meta.TryGetValue(row.RowId, out meta))
+                    meta.SetNamedValue("value", JsonValue.CreateStringValue(value));
+
+                SetStatus(!changed ? "Already set." : restart ? "Saved. Restart the game to apply." : "Saved.");
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+        }
+
+        private void RunAction(string name)
+        {
+            switch (name)
+            {
+                case "verify":
+                    Fire(VerifyAsync);
+                    break;
+                case "install":
+                    Confirm("install", InstallAsync);
+                    break;
+                case "rollback":
+                    Confirm("rollback", RollbackAsync);
+                    break;
+                case "log":
+                    Fire(OpenLogsAsync);
+                    break;
+                case "refresh":
+                    Fire(RefreshAsync);
+                    break;
+            }
+        }
+
+        /// <summary>Install and rollback change files, so they need a second press inside 8 seconds.</summary>
+        private void Confirm(string id, Func<Task> action)
+        {
+            if (_confirmId == id && DateTime.UtcNow < _confirmUntil)
+            {
+                _confirmId = null;
+                Fire(action);
+                return;
+            }
+
+            _confirmId = id;
+            _confirmUntil = DateTime.UtcNow.AddSeconds(8);
+            SetStatus("Press A again within 8 seconds to confirm: " + id);
+        }
+
+        // ------------------------------------------------------------------ actions
+
+        private async Task VerifyAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Checking files");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdVerify, null, 120000);
+                ShowVerify(result);
+                SetStatus(result.GetNamedString("summary", "Done."));
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private void ShowVerify(JsonObject result)
+        {
+            var items = result.GetNamedArray("items", null);
+            if (items == null) return;
+
+            for (uint i = 0; i < items.Count; i++)
+            {
+                var item = items.GetObjectAt(i);
+                var state = item.GetNamedString("state", "Info");
+
+                var row = new HudRow { RowId = "v:" + i, Kind = "info" };
+                row.SetTitle(item.GetNamedString("what", ""));
+                row.SetSub(item.GetNamedString("area", "") + " · " + item.GetNamedString("detail", ""));
+                row.SetValue(state);
+                row.SetTone(state == "Ok" ? (byte)123 : state == "Warn" ? (byte)232 : (byte)235,
+                            state == "Ok" ? (byte)224 : state == "Warn" ? (byte)196 : (byte)96,
+                            state == "Ok" ? (byte)123 : state == "Warn" ? (byte)96 : (byte)96);
+
+                _rows.Insert(0, row);
+                PanelVerify.Children.Insert(0, row);
+            }
+        }
+
+        private async Task InstallAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Starting the install");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdInstall, null, 60000);
+                SetStatus(result.GetNamedString("message", "Installing."));
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task RollbackAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Undoing");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdRollback, null, 120000);
+                SetStatus(result.GetNamedString("message", "Done."));
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task OpenLogsAsync()
+        {
+            try
+            {
+                await HostBridge.Current.CallAsync(Protocol.CmdOpenLogFolder, null, 10000);
+                SetStatus("Opened the log folder.");
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+        }
+
+        private void OnNotice(JsonObject notice)
+        {
+            var kind = notice.GetNamedString("kind", "");
+            if (kind != "install") return;
+
+            var ok = notice.GetNamedBoolean("ok", false);
+            var message = notice.GetNamedString("message", "");
+
+            var dispatcher = Window.Current == null ? null : Window.Current.Dispatcher;
+            if (dispatcher == null) return;
+
+            var ignored = dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
+            {
+                SetStatus(ok ? message : "Install failed: " + message);
+                if (ok) Fire(RefreshAsync);
+            });
+        }
+
+        // ------------------------------------------------------------------ chrome
+
+        private void ClearAll()
+        {
+            _rows.Clear();
+            _meta.Clear();
+            PanelUpscale.Children.Clear();
+            PanelFrameGen.Children.Clear();
+            PanelOverlay.Children.Clear();
+            PanelVerify.Children.Clear();
+        }
+
+        private void SetBusy(bool busy, string message)
+        {
+            _busy = busy;
+            Busy.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+            if (message != null) BusyText.Text = message;
+        }
+
+        private void SetStatus(string message)
+        {
+            StatusLine.Text = string.IsNullOrEmpty(message) ? "" : message;
+        }
+
+        /// <summary>Runs an async action without ever letting an exception escape as unhandled.</summary>
+        private async void Fire(Func<Task> action)
+        {
+            try
+            {
+                await action();
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+        }
+    }
+}

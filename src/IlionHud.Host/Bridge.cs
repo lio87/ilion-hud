@@ -1,0 +1,193 @@
+using System.Text.Json.Nodes;
+using IlionHud.Contract;
+using Windows.ApplicationModel;
+using Windows.ApplicationModel.AppService;
+using Windows.Foundation.Collections;
+
+namespace IlionHud.Host;
+
+/// <summary>
+/// The host side of the widget bridge. The widget owns the app service; this process opens it
+/// as a client, answers commands and pushes notices back on the same connection.
+/// </summary>
+internal sealed class Bridge
+{
+    private readonly IlionBackend _backend;
+    private AppServiceConnection? _connection;
+
+    private Bridge(IlionBackend backend) => _backend = backend;
+
+    public static async Task<int> RunAsync(IlionBackend backend, CancellationToken token)
+    {
+        var bridge = new Bridge(backend);
+        return await bridge.RunAsync(token);
+    }
+
+    private async Task<int> RunAsync(CancellationToken token)
+    {
+        string family;
+        try
+        {
+            family = Package.Current.Id.FamilyName;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("This process is not running inside the ILION HUD package, so it cannot reach the widget.", ex);
+            return 3;
+        }
+
+        _connection = new AppServiceConnection
+        {
+            PackageFamilyName = family,
+            ServiceName = Protocol.ServiceName,
+        };
+
+        var status = await _connection.OpenAsync();
+        if (status != AppServiceConnectionStatus.Success)
+        {
+            Log.Error($"AppService open failed: {status}");
+            return 2;
+        }
+
+        _connection.RequestReceived += OnRequestReceived;
+        _connection.ServiceClosed += (_, _) => Log.Info("The widget closed the connection.");
+        _backend.Notice += OnNotice;
+
+        Log.Info("Connected to the widget.");
+
+        try
+        {
+            await Task.Delay(Timeout.Infinite, token);
+        }
+        catch (OperationCanceledException)
+        {
+            // normal shutdown
+        }
+        finally
+        {
+            _connection.RequestReceived -= OnRequestReceived;
+            _backend.Notice -= OnNotice;
+        }
+
+        return 0;
+    }
+
+    private void OnNotice(JsonObject notice)
+    {
+        var connection = _connection;
+        if (connection is null) return;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var message = new ValueSet
+                {
+                    [Protocol.KeyCommand] = Protocol.CmdEvent,
+                    [Protocol.KeyJson] = notice.ToJsonString(),
+                };
+                await connection.SendMessageAsync(message);
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Could not deliver notice: " + ex.Message);
+            }
+        });
+    }
+
+    private void OnRequestReceived(AppServiceConnection sender, AppServiceRequestReceivedEventArgs args)
+    {
+        var deferral = args.GetDeferral();
+        _ = Task.Run(async () =>
+        {
+            var response = new ValueSet();
+            try
+            {
+                var request = args.Request.Message;
+                var command = request.TryGetValue(Protocol.KeyCommand, out var raw) ? raw as string : null;
+                var payload = request.TryGetValue(Protocol.KeyJson, out var body) ? body as string : null;
+
+                var result = Dispatch(command, payload);
+                response[Protocol.KeyOk] = result["ok"]?.GetValue<bool>() ?? false;
+                if (result["json"] is { } json) response[Protocol.KeyJson] = json.GetValue<string>();
+                if (result["error"] is { } error) response[Protocol.KeyError] = error.GetValue<string>();
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Command failed", ex);
+                response[Protocol.KeyOk] = false;
+                response[Protocol.KeyError] = ex.Message;
+            }
+            finally
+            {
+                try
+                {
+                    await args.Request.SendResponseAsync(response);
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn("Could not answer the widget: " + ex.Message);
+                }
+
+                deferral.Complete();
+            }
+        });
+    }
+
+    private JsonObject Dispatch(string? command, string? payload)
+    {
+        JsonNode? args = null;
+        if (!string.IsNullOrWhiteSpace(payload))
+        {
+            try
+            {
+                args = JsonNode.Parse(payload!);
+            }
+            catch (Exception ex)
+            {
+                return new JsonObject { ["ok"] = false, ["error"] = "Bad payload: " + ex.Message };
+            }
+        }
+
+        switch (command)
+        {
+            case Protocol.CmdPing:
+                return new JsonObject
+                {
+                    ["ok"] = true,
+                    ["json"] = new JsonObject { ["version"] = Protocol.Version, ["host"] = "0.1.0" }.ToJsonString(),
+                };
+
+            case Protocol.CmdStatus:
+                return new JsonObject { ["ok"] = true, ["json"] = _backend.Status().ToJsonString() };
+
+            case Protocol.CmdVerify:
+                return _backend.Verify();
+
+            case Protocol.CmdInstall:
+                return _backend.Install(args?["proxy"]?.GetValue<string>() ?? "dxgi.dll");
+
+            case Protocol.CmdRollback:
+                return _backend.Rollback();
+
+            case Protocol.CmdSetSetting:
+            {
+                var id = args?["id"]?.GetValue<string>();
+                var value = args?["value"]?.GetValue<string>();
+                if (id is null || value is null) return new JsonObject { ["ok"] = false, ["error"] = "id and value are required." };
+                return _backend.SetSetting(id, value);
+            }
+
+            case Protocol.CmdOpenLogFolder:
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = AppPaths.Logs,
+                    UseShellExecute = true,
+                });
+                return new JsonObject { ["ok"] = true, ["json"] = "{}" };
+
+            default:
+                return new JsonObject { ["ok"] = false, ["error"] = $"Unknown command '{command}'." };
+        }
+    }
+}

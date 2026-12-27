@@ -1,0 +1,144 @@
+using System;
+using System.Runtime.InteropServices.WindowsRuntime;
+using System.Threading.Tasks;
+using IlionHud.Contract;
+using Windows.ApplicationModel;
+using Windows.ApplicationModel.AppService;
+using Windows.Data.Json;
+using Windows.Foundation.Collections;
+
+namespace IlionHud.Widget.Services
+{
+    /// <summary>
+    /// The widget side of the bridge. It starts the full-trust host on first use, then sends
+    /// commands over the app service and waits for the answer.
+    /// </summary>
+    public sealed class HostBridge
+    {
+        private static readonly HostBridge Instance = new HostBridge();
+
+        public static HostBridge Current { get { return Instance; } }
+
+        private AppServiceConnection _connection;
+        private TaskCompletionSource<AppServiceConnection> _waiting;
+
+        /// <summary>Raised when the host pushes something on its own, such as an install that finished.</summary>
+        public event Action<JsonObject> Notice;
+
+        private HostBridge() { }
+
+        public bool Connected { get { return _connection != null; } }
+
+        public void Attach(AppServiceConnection connection)
+        {
+            if (connection == null || _connection != null) return;
+
+            _connection = connection;
+            connection.RequestReceived += OnRequestReceived;
+
+            var waiting = _waiting;
+            if (waiting != null) waiting.TrySetResult(connection);
+        }
+
+        public void Detach()
+        {
+            if (_connection == null) return;
+            try { _connection.RequestReceived -= OnRequestReceived; }
+            catch { }
+            _connection = null;
+        }
+
+        public async Task<JsonObject> CallAsync(string command, JsonObject payload, int timeoutMs)
+        {
+            var connection = await EnsureAsync(25000);
+            if (connection == null) throw new InvalidOperationException("The ILION host did not start.");
+
+            var message = new ValueSet();
+            message[Protocol.KeyCommand] = command;
+            if (payload != null) message[Protocol.KeyJson] = payload.Stringify();
+
+            var send = connection.SendMessageAsync(message).AsTask();
+            var finished = await Task.WhenAny(send, Task.Delay(timeoutMs));
+            if (finished != send) throw new TimeoutException("The ILION host did not answer in time.");
+
+            var response = await send;
+            if (response.Status != AppServiceResponseStatus.Success)
+                throw new InvalidOperationException("The ILION host answered " + response.Status + ".");
+
+            var values = response.Message;
+            object rawOk;
+            var ok = values.TryGetValue(Protocol.KeyOk, out rawOk) && rawOk is bool && (bool)rawOk;
+            if (!ok)
+            {
+                object rawError;
+                var error = values.TryGetValue(Protocol.KeyError, out rawError) && rawError is string
+                    ? (string)rawError
+                    : "The ILION host refused the request.";
+                throw new InvalidOperationException(error);
+            }
+
+            object rawJson;
+            if (values.TryGetValue(Protocol.KeyJson, out rawJson) && rawJson is string)
+            {
+                var text = (string)rawJson;
+                if (text.Length > 0) return JsonObject.Parse(text);
+            }
+
+            return new JsonObject();
+        }
+
+        private async Task<AppServiceConnection> EnsureAsync(int timeoutMs)
+        {
+            if (_connection != null) return _connection;
+
+            var waiting = new TaskCompletionSource<AppServiceConnection>();
+            _waiting = waiting;
+
+            try
+            {
+                await FullTrustProcessLauncher.LaunchFullTrustProcessForCurrentAppAsync(Protocol.FullTrustGroup);
+            }
+            catch
+            {
+                // Already running: the launcher throws, but the connection may still arrive.
+            }
+
+            var finished = await Task.WhenAny(waiting.Task, Task.Delay(timeoutMs));
+            _waiting = null;
+            return finished == waiting.Task ? waiting.Task.Result : null;
+        }
+
+        private void OnRequestReceived(AppServiceConnection sender, AppServiceRequestReceivedEventArgs args)
+        {
+            var deferral = args.GetDeferral();
+            try
+            {
+                var message = args.Request.Message;
+                object rawCommand;
+                var command = message.TryGetValue(Protocol.KeyCommand, out rawCommand) ? rawCommand as string : null;
+
+                if (command == Protocol.CmdEvent)
+                {
+                    object rawPayload;
+                    if (message.TryGetValue(Protocol.KeyJson, out rawPayload) && rawPayload is string)
+                    {
+                        var handler = Notice;
+                        if (handler != null)
+                        {
+                            try { handler(JsonObject.Parse((string)rawPayload)); }
+                            catch { }
+                        }
+                    }
+                }
+
+                var response = new ValueSet();
+                response[Protocol.KeyOk] = true;
+                var sending = args.Request.SendResponseAsync(response);
+            }
+            finally
+            {
+                deferral.Complete();
+            }
+        }
+    }
+}

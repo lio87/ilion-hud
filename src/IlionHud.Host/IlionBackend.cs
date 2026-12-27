@@ -1,0 +1,415 @@
+using System.Text.Json.Nodes;
+using Ilion.Client;
+using Ilion.Setup;
+
+namespace IlionHud.Host;
+
+/// <summary>
+/// Everything the widget can ask for. All file work and all ILION logic lives here, in the
+/// full-trust process; the widget only draws what this returns.
+/// </summary>
+public sealed class IlionBackend : IDisposable
+{
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(15) };
+    private readonly SetupEngine _engine;
+    private readonly ArchTable _arch;
+    private readonly SettingsSchema _schema;
+    private readonly GpuArch? _gpu;
+
+    private LibraryScan? _scan;
+    private DateTime _scannedAt = DateTime.MinValue;
+    private bool _installing;
+
+    public string CatalogOrigin { get; }
+
+    /// <summary>Raised when something the widget should show happens asynchronously (install finished).</summary>
+    public event Action<JsonObject>? Notice;
+
+    public IlionBackend()
+    {
+        Manifests.PublicKey = File.ReadAllText(AppPaths.Bundled("clave-publica.txt")).Trim();
+        var baseManifest = Manifests.Parse<BaseManifest>(File.ReadAllText(AppPaths.Bundled("base-congelada.json")));
+        var catalog = Manifests.ChooseCatalog(File.ReadAllText(AppPaths.Bundled("catalogo-2.json")));
+        CatalogOrigin = catalog.Origin;
+
+        using (var stream = File.OpenRead(AppPaths.Bundled("arquitecturas.json")))
+            _arch = Gpu.Load(stream);
+
+        _gpu = Gpu.Detect(_arch, Gpu.Installed()).Arch;
+        _schema = SettingsSchema.Load(AppPaths.SchemaFile);
+        _engine = new SetupEngine(AppPaths.EngineData, _http, baseManifest, catalog.Catalog);
+
+        Log.Info($"Backend ready. GPU arch {_gpu?.Id ?? "unknown"}, catalog {CatalogOrigin}, ILION base {baseManifest.Engine.Version}.");
+    }
+
+    // ------------------------------------------------------------------ status
+
+    public JsonObject Status()
+    {
+        var scan = Scan(false);
+        var running = GameLocator.Detect(scan);
+        var game = running?.Game ?? LastGame(scan);
+
+        var json = new JsonObject
+        {
+            ["host"] = "0.1.0",
+            ["catalog"] = CatalogOrigin,
+            ["gpu"] = _gpu?.Nombre ?? _gpu?.Id ?? "unknown",
+            ["libraryIssues"] = ToArray(scan.Issues),
+        };
+
+        if (game is null)
+        {
+            json["game"] = null;
+            json["notes"] = new JsonArray("No game found in your libraries. Start a game, then reopen this widget.");
+            return json;
+        }
+
+        var exeDir = running?.ExeDir ?? GuessExeDir(game);
+        var safety = AntiCheat.Scan(exeDir);
+        var ini = IniFile.Load(Path.Combine(exeDir, "OptiScaler.ini"));
+        var installed = SetupEngine.InstalledIlion(exeDir);
+        var detection = OptiScalerDetection.Inspect(exeDir, null);
+
+        json["game"] = new JsonObject
+        {
+            ["name"] = game.Name,
+            ["platform"] = game.Platform,
+            ["exe"] = Path.GetFileName(running?.ExePath ?? game.Executable ?? ""),
+            ["exeDir"] = exeDir,
+            ["running"] = running is not null,
+        };
+
+        json["ilion"] = new JsonObject
+        {
+            ["installed"] = installed is not null,
+            ["version"] = installed,
+            ["binary"] = detection.Binary is null ? null : Path.GetFileName(detection.Binary),
+            ["ambiguous"] = detection.Ambiguous,
+            ["ini"] = ini is not null,
+        };
+
+        json["safety"] = new JsonObject
+        {
+            ["antiCheat"] = safety.Found,
+            ["markers"] = ToArray(safety.Markers),
+            ["protected"] = safety.Protected,
+            ["writable"] = safety.Writable,
+            ["problem"] = safety.Problem,
+        };
+
+        json["settings"] = Settings(ini, DetectedApi(running?.ExePath ?? game.Executable));
+        json["notes"] = Notes(safety, installed, ini);
+
+        if (running is not null) SaveLastGame(game);
+        return json;
+    }
+
+    /// <summary>Only rows whose section and key already exist in this game's OptiScaler.ini.</summary>
+    private JsonArray Settings(IniFile? ini, string api)
+    {
+        var rows = new JsonArray();
+        if (ini is null) return rows;
+
+        foreach (var row in _schema.Rows)
+        {
+            // One upscaler per API: show the one this game can use, plus the rows that are API-free.
+            if (row.Api.Length > 0 && !string.Equals(row.Api, api, StringComparison.OrdinalIgnoreCase)) continue;
+
+            var value = ini.Get(row.Section, row.Key);
+            if (value is null) continue;
+
+            rows.Add(new JsonObject
+            {
+                ["id"] = row.Id,
+                ["label"] = row.Label,
+                ["sub"] = row.Sub,
+                ["kind"] = row.Kind,
+                ["value"] = value,
+                ["options"] = ToArray(row.Options),
+                ["step"] = row.Step,
+                ["min"] = row.Min,
+                ["max"] = row.Max,
+            });
+        }
+
+        return rows;
+    }
+
+    public JsonObject SetSetting(string id, string value)
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null) return Fail("No game selected.");
+        if (exeDir is null) return Fail("No game folder.");
+
+        var row = _schema.Rows.FirstOrDefault(r => r.Id == id);
+        if (row is null) return Fail($"Unknown setting '{id}'.");
+
+        var path = Path.Combine(exeDir, "OptiScaler.ini");
+        var ini = IniFile.Load(path);
+        if (ini is null) return Fail("This game has no OptiScaler.ini yet. Install ILION first.");
+
+        if (!ini.Has(row.Section, row.Key))
+            return Fail($"{row.Section}/{row.Key} is not in this game's OptiScaler.ini.");
+
+        if (!ini.Set(row.Section, row.Key, value))
+            return Ok(new JsonObject { ["id"] = id, ["value"] = value, ["changed"] = false, ["restart"] = false });
+
+        ini.Save(path);
+        Log.Info($"Set {row.Section}/{row.Key}={value} in {exeDir}.");
+
+        return Ok(new JsonObject
+        {
+            ["id"] = id,
+            ["value"] = value,
+            ["changed"] = true,
+            ["restart"] = RestartNeeded(row),
+        });
+    }
+
+    /// <summary>OptiScaler reads these once at startup, so the game has to be restarted to see them.</summary>
+    private static bool RestartNeeded(SettingRow row) =>
+        row.Section is "Upscalers" or "FrameGen" or "Libraries";
+
+    // ------------------------------------------------------------------ verify
+
+    public JsonObject Verify()
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null || exeDir is null) return Fail("No game selected.");
+
+        var current = OptiScalerDetection.Inspect(exeDir, null);
+        if (current.Binary is null)
+            return Ok(new JsonObject
+            {
+                ["installed"] = false,
+                ["items"] = new JsonArray(),
+                ["summary"] = "ILION is not installed in this game.",
+            });
+
+        var items = new JsonArray();
+        var errors = 0;
+        var warns = 0;
+        foreach (var item in _engine.Verify(game, exeDir, current))
+        {
+            if (item.State == Level.Error) errors++;
+            if (item.State == Level.Warn) warns++;
+            items.Add(new JsonObject
+            {
+                ["area"] = VerifyText.Area(item.Area),
+                ["what"] = item.What,
+                ["state"] = item.State.ToString(),
+                ["detail"] = VerifyText.Message(item.Detail),
+            });
+        }
+
+        return Ok(new JsonObject
+        {
+            ["installed"] = true,
+            ["items"] = items,
+            ["errors"] = errors,
+            ["warnings"] = warns,
+            ["summary"] = errors == 0 && warns == 0 ? "Everything matches the ILION base." : $"{errors} problems, {warns} warnings.",
+        });
+    }
+
+    // ------------------------------------------------------------------ install
+
+    /// <summary>
+    /// Answers straight away and finishes in the background, because a first install downloads
+    /// and hashes the whole base and can take minutes. The result arrives as a Notice.
+    /// </summary>
+    public JsonObject Install(string proxy = "dxgi.dll")
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null || exeDir is null) return Fail("No game selected.");
+        if (_installing) return Fail("An install is already running.");
+
+        var safety = AntiCheat.Scan(exeDir);
+        if (safety.Protected) return Fail(safety.Problem ?? "This game folder is protected.");
+        if (!safety.Writable) return Fail(safety.Problem ?? "This game folder is not writable.");
+        if (safety.Found)
+            return Fail("Anti-cheat found in this game (" + string.Join(", ", safety.Markers) +
+                        "). The HUD will not modify an anti-cheat protected game.");
+
+        var existing = SetupEngine.InstalledIlion(exeDir);
+        if (existing is not null)
+            return Fail($"ILION {existing} is already installed here. Use Verify, or open ILION Setup on the desktop to change it.");
+
+        _installing = true;
+        _ = Task.Run(async () =>
+        {
+            JsonObject notice;
+            try
+            {
+                var roots = Scan(true).Games.Select(g => g.Root).Where(Directory.Exists).ToArray();
+                var groups = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var mods = Array.Empty<InstallableMod>();
+
+                var result = await _engine.NewInstallAsync(
+                    game, exeDir, _engine.RemoteEngine, proxy, groups, mods, _gpu, roots, null, CancellationToken.None);
+
+                notice = result.Error is { } error
+                    ? new JsonObject { ["kind"] = "install", ["ok"] = false, ["message"] = error }
+                    : new JsonObject
+                    {
+                        ["kind"] = "install",
+                        ["ok"] = true,
+                        ["message"] = $"ILION {result.Engine?.Version ?? "?"} installed.",
+                        ["files"] = result.Engine?.Files.Length ?? 0,
+                    };
+                Log.Info($"Install {game.Name}: {notice["message"]}");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Install failed", ex);
+                notice = new JsonObject { ["kind"] = "install", ["ok"] = false, ["message"] = ex.Message };
+            }
+            finally
+            {
+                _installing = false;
+            }
+
+            Notice?.Invoke(notice);
+        });
+
+        return Ok(new JsonObject { ["accepted"] = true, ["message"] = "Installing ILION. This can take a few minutes." });
+    }
+
+    // ------------------------------------------------------------------ rollback
+
+    public JsonObject Rollback()
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null || exeDir is null) return Fail("No game selected.");
+
+        var id = SetupEngine.GameId(game);
+        var operations = _engine.Operations.All(id);
+        var candidate = operations.FirstOrDefault(o => o.Completed && !o.Restored);
+        if (candidate is null) return Fail("There is nothing from ILION Setup to undo in this game.");
+
+        try
+        {
+            var restored = _engine.Operations.Restore(candidate);
+            Log.Info($"Rollback {game.Name}: {candidate.Label} -> {restored.State}");
+            return Ok(new JsonObject { ["message"] = $"Undone: {candidate.Label}.", ["state"] = restored.State });
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Rollback failed", ex);
+            return Fail("ILION refused the rollback: " + ex.Message);
+        }
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private LibraryGame? CurrentGame(out string? exeDir)
+    {
+        var scan = Scan(false);
+        var running = GameLocator.Detect(scan);
+        var game = running?.Game ?? LastGame(scan);
+        exeDir = running?.ExeDir ?? (game is null ? null : GuessExeDir(game));
+        return game;
+    }
+
+    /// <summary>
+    /// Which API the game renders with, from ILION's own detector. Defaults to dx12, which is
+    /// what almost everything on this device uses, rather than showing no upscaler row at all.
+    /// </summary>
+    private static string DetectedApi(string? executable)
+    {
+        if (string.IsNullOrEmpty(executable)) return "dx12";
+
+        try
+        {
+            var evidence = ApiDetection.InspectGame(executable);
+            var best = evidence.FirstOrDefault(e => e.Level == EvidenceLevel.Confirmed)
+                       ?? evidence.FirstOrDefault(e => e.Level == EvidenceLevel.Probable);
+            return best is null ? "dx12" : best.Name.ToLowerInvariant();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("API detection failed: " + ex.Message);
+            return "dx12";
+        }
+    }
+
+    private static string? GuessExeDir(LibraryGame game)
+    {
+        if (game.Executable is { Length: > 0 } exe)
+        {
+            var dir = Path.GetDirectoryName(exe);
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir)) return dir;
+        }
+
+        return Directory.Exists(game.Root) ? game.Root : null;
+    }
+
+    private LibraryScan Scan(bool force)
+    {
+        if (!force && _scan is not null && DateTime.UtcNow - _scannedAt < TimeSpan.FromSeconds(15)) return _scan;
+
+        try
+        {
+            _scan = LibraryDiscovery.Scan(WindowsLibraryLocations.DefaultSources());
+            _scannedAt = DateTime.UtcNow;
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Library scan failed", ex);
+            _scan ??= new LibraryScan(Array.Empty<LibraryGame>(), new[] { ex.Message });
+        }
+
+        return _scan;
+    }
+
+    private static LibraryGame? LastGame(LibraryScan scan)
+    {
+        try
+        {
+            if (!File.Exists(AppPaths.StateFile)) return null;
+            var id = JsonNode.Parse(File.ReadAllText(AppPaths.StateFile))?["id"]?.GetValue<string>();
+            return scan.Games.FirstOrDefault(g => g.Id == id);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static void SaveLastGame(LibraryGame game)
+    {
+        try
+        {
+            File.WriteAllText(AppPaths.StateFile, new JsonObject { ["id"] = game.Id, ["name"] = game.Name }.ToJsonString());
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Could not save state: " + ex.Message);
+        }
+    }
+
+    private JsonArray Notes(AntiCheatResult safety, string? installed, IniFile? ini)
+    {
+        var notes = new JsonArray();
+        if (safety.Protected) notes.Add(safety.Problem!);
+        else if (!safety.Writable && safety.Problem is not null) notes.Add(safety.Problem);
+        if (safety.Found) notes.Add("Anti-cheat present: " + string.Join(", ", safety.Markers) + ". Online play with modified files can get the account banned.");
+        if (installed is null) notes.Add("ILION is not installed in this game yet.");
+        if (installed is not null && ini is null) notes.Add("ILION is installed but OptiScaler.ini is missing; it will use its defaults.");
+        return notes;
+    }
+
+    private static JsonArray ToArray(IEnumerable<string> values)
+    {
+        var array = new JsonArray();
+        foreach (var value in values) array.Add(value);
+        return array;
+    }
+
+    private static JsonObject Ok(JsonObject payload) => new() { ["ok"] = true, ["json"] = payload.ToJsonString() };
+
+    private static JsonObject Fail(string message) => new() { ["ok"] = false, ["error"] = message };
+
+    public void Dispose() => _http.Dispose();
+}

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- netstandard2.0 so both the UWP widget (uap10.0) and the net10 host can reference it. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>IlionHud.Contract</AssemblyName>
+    <RootNamespace>IlionHud.Contract</RootNamespace>
+  </PropertyGroup>
+</Project>

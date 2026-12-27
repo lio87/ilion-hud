@@ -1,0 +1,13 @@
+# build output
+bin/
+obj/
+AppPackages/
+*.appxupload
+*.msix
+*.msixbundle
+*.cer
+*.pfx
+# local data
+.vs/
+*.user
+TestResults/

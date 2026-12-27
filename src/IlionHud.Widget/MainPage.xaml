@@ -1,0 +1,87 @@
+<Page
+    x:Class="IlionHud.Widget.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:IlionHud.Widget"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    Background="{StaticResource HudBackgroundBrush}">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- header: which game, and what ILION is doing in it -->
+        <Border Grid.Row="0"
+                BorderBrush="{StaticResource HudLineBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="12,10,12,8">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Border Background="{StaticResource HudAccentBrush}" CornerRadius="5" Width="28" Height="28" VerticalAlignment="Center">
+                        <TextBlock Text="IL" FontSize="11" FontWeight="Bold" Foreground="#0B0F10"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Margin="9,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="GameName" Text="ILION HUD" FontSize="15" FontWeight="SemiBold"
+                                   Foreground="{StaticResource HudTextBrush}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="GameMeta" Text="Looking for a game" FontSize="11"
+                                   Foreground="{StaticResource HudMutedBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock x:Name="BadgeLine" FontSize="11" Margin="0,7,0,0" TextWrapping="Wrap"
+                           Foreground="{StaticResource HudAccentBrush}" Text="Starting the ILION host" />
+            </StackPanel>
+        </Border>
+
+        <!-- tabs: one page per job, D-pad switches with LB / RB -->
+        <Pivot x:Name="Tabs" Grid.Row="1" FontSize="12" Margin="2,0,2,0">
+            <PivotItem Header="Upscale">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,2,8,8">
+                    <StackPanel x:Name="PanelUpscale" />
+                </ScrollViewer>
+            </PivotItem>
+            <PivotItem Header="Frame gen">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,2,8,8">
+                    <StackPanel x:Name="PanelFrameGen" />
+                </ScrollViewer>
+            </PivotItem>
+            <PivotItem Header="Overlay">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,2,8,8">
+                    <StackPanel x:Name="PanelOverlay" />
+                </ScrollViewer>
+            </PivotItem>
+            <PivotItem Header="Verify">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8,2,8,8">
+                    <StackPanel x:Name="PanelVerify" />
+                </ScrollViewer>
+            </PivotItem>
+        </Pivot>
+
+        <!-- footer: what just happened, and the controller map -->
+        <Border Grid.Row="2"
+                BorderBrush="{StaticResource HudLineBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="12,7,12,7">
+            <StackPanel>
+                <TextBlock x:Name="StatusLine" FontSize="11" TextWrapping="Wrap"
+                           Foreground="{StaticResource HudTextBrush}" Text="Reading this game" />
+                <TextBlock FontSize="10" Margin="0,3,0,0" TextWrapping="Wrap"
+                           Foreground="{StaticResource HudMutedBrush}"
+                           Text="A select · B close · X refresh · Y verify · LB / RB tab" />
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="Busy" Grid.RowSpan="3" Background="#D90B0F10" Visibility="Collapsed">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <ProgressRing IsActive="True" Width="30" Height="30" Foreground="{StaticResource HudAccentBrush}" />
+                <TextBlock x:Name="BusyText" FontSize="12" Margin="0,8,0,0" TextAlignment="Center"
+                           Foreground="{StaticResource HudTextBrush}" Text="Working" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Page>

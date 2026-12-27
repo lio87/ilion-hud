@@ -1,0 +1,9 @@
+<Project>
+  <!-- Only shared paths live here. Each project sets its own TargetFramework:
+       the widget is a UWP project (TargetPlatformVersion, not TargetFramework)
+       and the host is net10.0-windows, so a global TFM here would break one of them. -->
+  <PropertyGroup>
+    <IlionSetupDir>$(MSBuildThisFileDirectory)third_party\ILION-Setup</IlionSetupDir>
+    <IlionHudVersion>0.1.0</IlionHudVersion>
+  </PropertyGroup>
+</Project>
