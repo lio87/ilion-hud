@@ -1,0 +1,14 @@
+[package]
+name = "xax-setup"
+version = "0.1.0"
+edition = "2021"
+description = "One file to install Xbox Ally X"
+
+[dependencies]
+windows = { version = "0.58", features = ["Foundation", "Management_Deployment"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"

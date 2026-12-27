@@ -27,6 +27,10 @@ jobs:
 
       - uses: microsoft/setup-msbuild@v2
 
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
       # The signing identity has to survive between builds, or an installed copy cannot be updated:
       # Windows checks the new package against the certificate it trusted the first time. The two
       # secrets hold the same self-signed PFX every build, so no private key is ever in the repo.
@@ -76,7 +80,7 @@ jobs:
         run: ./build/build.ps1 -Configuration Release -Sign
 
       # The one file a person actually wants: the package, the framework packages and the
-      # certificate inside a single exe that asks Windows for permission itself.
+      # certificate inside a single Rust exe that asks Windows for permission itself.
       - name: Build the one-file setup
         shell: pwsh
         run: |
@@ -89,9 +93,31 @@ jobs:
           $appx = @(Get-ChildItem -Path AppPackages -Recurse -Filter *.appx | Where-Object { $_.FullName -match '\\x64\\' })
           foreach ($file in $appx) { Copy-Item $file.FullName $payload }
           Write-Host "payload: $($msix.Name) + $($appx.Count) framework package(s) + the certificate"
-          dotnet publish src/IlionHud.Setup/IlionHud.Setup.csproj -c Release -o out/setup -p:PayloadDir="$payload" -p:Version=0.1.${{ github.run_number }}.0
+
+          $rust = $null
+          Push-Location src/setup-rs
+          $env:PAYLOAD_DIR = $payload
+          cargo build --release --target x86_64-pc-windows-msvc 2>&1 | Tee-Object -Variable log | Write-Host
+          $code = $LASTEXITCODE
+          Pop-Location
+          if ($code -eq 0) {
+            $rust = Get-ChildItem -Path src/setup-rs/target/x86_64-pc-windows-msvc/release -Filter xax-setup.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          } else {
+            $tail = ($log | Select-Object -Last 25 | Out-String)
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Rust setup did not build** (this build falls back to the C# setup):`n``````n$tail`n``````"
+          }
+
+          New-Item -ItemType Directory -Force -Path out/setup | Out-Null
+          if ($rust) {
+            Copy-Item $rust.FullName out/setup/XaxSetup.exe -Force
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Setup file:** Rust, $([math]::Round($rust.Length/1MB,1)) MB"
+          } else {
+            dotnet publish src/IlionHud.Setup/IlionHud.Setup.csproj -c Release -o out/setup -p:PayloadDir="$payload" -p:Version=0.1.${{ github.run_number }}.0
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Setup file:** C# fallback, because the Rust build failed above."
+          }
+
           $exe = Get-ChildItem -Path out/setup -Filter XaxSetup.exe | Select-Object -First 1
-          if (-not $exe) { throw "The setup exe was not produced" }
+          if (-not $exe) { throw "No setup exe was produced" }
           Write-Host "setup: $($exe.Name) $([math]::Round($exe.Length/1MB,1)) MB"
 
       - name: Upload package
