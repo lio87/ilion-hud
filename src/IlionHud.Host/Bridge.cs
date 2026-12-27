@@ -208,6 +208,9 @@ internal sealed class Bridge
             case Protocol.CmdRestoreOld:
                 return _backend.RestoreOld(args?["id"]?.GetValue<string>());
 
+            case Protocol.CmdRestoreIni:
+                return _backend.RestoreIniBackup();
+
             case Protocol.CmdOpenLogFolder:
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
                 {

@@ -150,6 +150,24 @@ public sealed class IlionBackend : IDisposable
             };
         }
 
+        // What Windows recorded about the last crash of this game, and the config copies we kept.
+        var exeName = Path.GetFileName(running?.ExePath ?? game.Executable ?? "");
+        var crash = CrashReports.Find(exeName, TimeSpan.FromDays(7));
+        if (crash is not null)
+        {
+            json["crash"] = new JsonObject
+            {
+                ["when"] = crash.When,
+                ["module"] = crash.Module,
+                ["moduleVersion"] = crash.ModuleVersion,
+                ["summary"] = CrashReports.Describe(crash),
+            };
+        }
+
+        var iniBackups = new JsonArray();
+        foreach (var backup in IniBackups(exeDir)) iniBackups.Add(JsonValue.Create(Path.GetFileName(backup)));
+        json["iniBackups"] = iniBackups;
+
         var backups = new JsonArray();
         foreach (var backup in OldOptiScalerBackup.List(game.Name))
         {
@@ -836,6 +854,53 @@ public sealed class IlionBackend : IDisposable
         if (json is null) return "done";
         try { return JsonNode.Parse(json)?["message"]?.GetValue<string>() ?? "done"; }
         catch { return "done"; }
+    }
+
+    /// <summary>Puts back the newest copy of OptiScaler.ini we made, which is the state before the last change.</summary>
+    public JsonObject RestoreIniBackup()
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null) return Fail("No game selected.");
+        if (exeDir is null) return Fail("No game folder.");
+
+        var safety = AntiCheat.Scan(exeDir);
+        if (safety.Protected) return Fail(safety.Problem ?? "This game folder is protected, so nothing is written.");
+
+        var backups = IniBackups(exeDir);
+        if (backups.Count == 0) return Fail("No earlier OptiScaler.ini was kept for this game.");
+
+        var newest = backups[0];
+        try
+        {
+            var target = Path.Combine(exeDir, "OptiScaler.ini");
+            File.Copy(newest, target, true);
+            Log.Info("OptiScaler.ini restored from " + Path.GetFileName(newest));
+            return Ok(new JsonObject
+            {
+                ["from"] = Path.GetFileName(newest),
+                ["message"] = "Settings from " + Path.GetFileName(newest) + " put back. Restart the game.",
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Could not restore OptiScaler.ini", ex);
+            return Fail("Could not put it back: " + ex.Message);
+        }
+    }
+
+    /// <summary>The OptiScaler.ini copies this HUD made, newest first.</summary>
+    private static List<string> IniBackups(string exeDir)
+    {
+        try
+        {
+            return Directory.EnumerateFiles(exeDir, "OptiScaler.ini.bak-*")
+                .OrderByDescending(f => f, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+        }
+        catch
+        {
+            return new List<string>();
+        }
     }
 
     // ------------------------------------------------------------------ the OptiScaler that was already here

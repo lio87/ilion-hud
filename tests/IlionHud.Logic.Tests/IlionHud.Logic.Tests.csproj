@@ -14,6 +14,7 @@
     <Compile Include="..\..\src\IlionHud.Host\Profiles.cs" Link="Profiles.cs" />
     <Compile Include="..\..\src\IlionHud.Host\ExeNames.cs" Link="ExeNames.cs" />
     <Compile Include="..\..\src\IlionHud.Host\OldOptiScalerBackup.cs" Link="OldOptiScalerBackup.cs" />
+    <Compile Include="..\..\src\IlionHud.Host\CrashReports.cs" Link="CrashReports.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

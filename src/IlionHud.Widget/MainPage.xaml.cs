@@ -272,6 +272,7 @@ namespace IlionHud.Widget
             AddVariants(status);
             AddOldOptiscaler(status);
             AddOldBackups(status);
+            AddCrash(status);
         }
 
         private void AddSettings(JsonArray settings)
@@ -365,6 +366,20 @@ namespace IlionHud.Widget
             var newest = backups.GetObjectAt(0);
             AddAction("act:restoreold", "Put the saved OptiScaler back",
                 newest.GetNamedString("when", "") + " · " + newest.GetNamedNumber("files", 0) + " files saved", PanelSetup);
+        }
+
+        private void AddCrash(JsonObject status)
+        {
+            var crash = status.GetNamedObject("crash", null);
+            if (crash == null) return;
+
+            AddInfo("Crash recorded", crash.GetNamedString("summary", "") +
+                " That is where Windows says the fault was, which is not the same as the cause.");
+
+            var backups = status.GetNamedArray("iniBackups", null);
+            if (backups != null && backups.Count > 0)
+                AddAction("act:restoreini", "Put back the settings from before the crash",
+                    backups.GetStringAt(0), PanelSetup);
         }
 
         private void AddVariants(JsonObject status)
@@ -581,6 +596,9 @@ namespace IlionHud.Widget
                 case "restoreold":
                     Confirm("put the saved OptiScaler back", RestoreOldAsync);
                     break;
+                case "restoreini":
+                    Confirm("put back the settings from before the crash", RestoreIniAsync);
+                    break;
             }
         }
 
@@ -776,6 +794,27 @@ namespace IlionHud.Widget
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdAddLossy, null, 600000);
                 SetStatus(result.GetNamedString("message", "Installed."));
+                await RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task RestoreIniAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Putting the settings back");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdRestoreIni, null, 30000);
+                SetStatus(result.GetNamedString("message", "Put back."));
                 await RefreshAsync();
             }
             catch (Exception ex)

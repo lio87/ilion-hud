@@ -40,6 +40,7 @@ namespace IlionHud.Contract
         public const string CmdRestart = "restart";
         public const string CmdBackupOld = "backupold";
         public const string CmdRestoreOld = "restoreold";
+        public const string CmdRestoreIni = "restoreini";
 
         // host -> widget (fire-and-forget notice; the widget answers with an empty ok)
         public const string CmdEvent = "event";
