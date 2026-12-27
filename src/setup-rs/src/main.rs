@@ -125,10 +125,16 @@ fn add(path: &Path) -> Result<(), String> {
 
 fn explain(code: u32, error: &windows::core::Error) -> String {
     match code {
-        0x8007_3D02 => "another app is using one of the files (usually Armoury Crate or Command Center). Close it and run this setup again.".to_string(),
+        0x8007_3D02 => format!(
+            "another app is using one of the files, so Windows would not replace it. Windows named it: {}. Close it, or let this setup close it by running again, and the install will finish.",
+            error.message()
+        ),
         0x8007_3D06 | 0x8007_3CFB => "a newer version of Xbox Ally X is already installed, so there is nothing to do.".to_string(),
         0x800B_0109 | 0x800B_0100 => "Windows does not trust the certificate yet. Run the setup again and choose Yes on the prompt.".to_string(),
-        0x8007_3CF3 => "a Windows piece this app needs could not be installed. Close Armoury Crate and Command Center, then run this setup again.".to_string(),
+        0x8007_3CF3 => format!(
+            "a Windows piece this app needs could not be installed. Close Armoury Crate and Command Center, then run this setup again. Windows said: {}",
+            error.message()
+        ),
         _ => format!("Windows refused the install (0x{:08X}): {}", code, error.message()),
     }
 }

@@ -5,7 +5,9 @@ edition = "2021"
 description = "One file to install Xbox Ally X"
 
 [dependencies]
-windows = { version = "0.58", features = ["Foundation", "Management_Deployment"] }
+# Foundation_Collections is not optional: windows-rs only generates a method when every type in
+# its signature is enabled, and AddPackageAsync takes an IIterable<Uri> for the dependencies.
+windows = { version = "0.58", features = ["Foundation", "Foundation_Collections", "Management_Deployment"] }
 
 [profile.release]
 opt-level = "s"
