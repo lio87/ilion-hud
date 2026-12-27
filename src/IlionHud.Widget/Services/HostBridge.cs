@@ -53,7 +53,11 @@ namespace IlionHud.Widget.Services
 
         public async Task<JsonObject> CallAsync(string command, JsonObject payload, int timeoutMs)
         {
-            var connection = await EnsureAsync(25000);
+            // The first start of the host on a handheld is slow: a self-contained .NET app of about
+            // 160 MB coming off the package folder, with antivirus reading every file. Twenty-five
+            // seconds was not enough to tell "slow" from "broken", so the wait is a minute and a half
+            // and the widget says it is still working.
+            var connection = await EnsureAsync(90000);
             if (connection == null)
                 throw new InvalidOperationException(LastStartError.Length > 0
                     ? "The ILION host did not start: " + LastStartError
