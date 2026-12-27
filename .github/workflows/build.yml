@@ -75,6 +75,25 @@ jobs:
         shell: pwsh
         run: ./build/build.ps1 -Configuration Release -Sign
 
+      # The one file a person actually wants: the package, the framework packages and the
+      # certificate inside a single exe that asks Windows for permission itself.
+      - name: Build the one-file setup
+        shell: pwsh
+        run: |
+          $payload = Join-Path (Get-Location) "out\payload"
+          New-Item -ItemType Directory -Force -Path $payload | Out-Null
+          $msix = Get-ChildItem -Path AppPackages -Recurse -Filter *.msix | Select-Object -First 1
+          if (-not $msix) { throw "No .msix to put in the setup file" }
+          Copy-Item $msix.FullName $payload
+          Copy-Item build/ilionhud.cer $payload
+          $appx = @(Get-ChildItem -Path AppPackages -Recurse -Filter *.appx | Where-Object { $_.FullName -match '\\x64\\' })
+          foreach ($file in $appx) { Copy-Item $file.FullName $payload }
+          Write-Host "payload: $($msix.Name) + $($appx.Count) framework package(s) + the certificate"
+          dotnet publish src/IlionHud.Setup/IlionHud.Setup.csproj -c Release -o out/setup -p:PayloadDir="$payload" -p:Version=0.1.${{ github.run_number }}.0
+          $exe = Get-ChildItem -Path out/setup -Filter XaxSetup.exe | Select-Object -First 1
+          if (-not $exe) { throw "The setup exe was not produced" }
+          Write-Host "setup: $($exe.Name) $([math]::Round($exe.Length/1MB,1)) MB"
+
       - name: Upload package
         uses: actions/upload-artifact@v4
         with:
@@ -95,8 +114,15 @@ jobs:
           if (-not $msix) { throw "No .msix built" }
           Write-Host "Package: $($msix.Name) ($([math]::Round($msix.Length/1MB,1)) MB)"
 
-          # Step 1 of the user's instructions: the certificate into Trusted People.
-          Import-Certificate -FilePath build/ilionhud.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          # The route the user takes from here on: one file, double-clicked. The manifest asks for
+          # administrator, and on this image the job already runs elevated, so no prompt appears.
+          $setup = Get-ChildItem -Path out/setup -Filter XaxSetup.exe | Select-Object -First 1
+          if (-not $setup) { throw "No setup exe to test" }
+          Write-Host "Running $($setup.Name) --quiet"
+          & $setup.FullName --quiet
+          $code = $LASTEXITCODE
+          Write-Host "setup exit code: $code"
+          if ($code -ne 0) { throw "The setup file failed with exit code $code" }
 
           # What the package asks for, and what this image actually has.
           $wanted = @("Microsoft.NET.CoreRuntime.2.2", "Microsoft.NET.CoreFramework.Debug.2.2", "Microsoft.VCLibs.140.00")
@@ -123,11 +149,6 @@ jobs:
                      Select-Object -ExpandProperty FullName
           }
           Write-Host "dependency appx found on the image: $($deps.Count)"
-
-          # Step 2: install the package, with the framework packages it needs.
-          $all = @($built) + @($deps)
-          if ($all.Count -gt 0) { Add-AppxPackage -Path $msix.FullName -DependencyPath $all -ErrorAction Stop }
-          else { Add-AppxPackage -Path $msix.FullName -ErrorAction Stop }
 
           $pkg = Get-AppxPackage -Name IlionHud
           if (-not $pkg) { throw "The package did not register." }
@@ -164,12 +185,14 @@ jobs:
           $tag = "build-${{ github.run_number }}"
           $msix = Get-ChildItem -Path AppPackages -Recurse -Filter *.msix | Select-Object -First 1
           if (-not $msix) { throw "No .msix to publish" }
-          $assets = @($msix.FullName, "build/ilionhud.cer", "build/install.ps1", "build/install.cmd")
+          $setup = Get-ChildItem -Path out/setup -Filter XaxSetup.exe | Select-Object -First 1
+          if (-not $setup) { throw "No setup exe to publish" }
+          $assets = @($setup.FullName, $msix.FullName, "build/ilionhud.cer", "build/install.ps1", "build/install.cmd")
           $assets += Get-ChildItem -Path AppPackages -Recurse -Filter *.appx -ErrorAction SilentlyContinue |
                      Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -ExpandProperty FullName
           gh release create $tag @assets `
             --title "XAX test build ${{ github.run_number }}" `
-            --notes "Test build from commit ${{ github.sha }}. On the Ally: download every file in this release into one folder, then right-click install.cmd and Run as administrator. It trusts ilionhud.cer for the machine and adds the .msix. docs/BUILD.md has the manual route if scripts are blocked." `
+            --notes "Test build from commit ${{ github.sha }}. On the Ally: download XaxSetup.exe and double-click it, then choose Yes on the one Windows permission prompt. It carries the package, the Windows pieces it needs and the certificate, and it closes Armoury Crate or Command Center if one of them is holding a file. If you would rather do it by hand, the .msix, ilionhud.cer and the framework packages are here too; docs/BUILD.md has that route." `
             --prerelease
 
       # Proof that an installed copy can take an update: bump the version by one, build again with

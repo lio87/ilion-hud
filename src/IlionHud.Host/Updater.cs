@@ -99,7 +99,8 @@ public static class Updater
                              (asset.Name.EndsWith(".appx", StringComparison.OrdinalIgnoreCase) && asset.Name.Contains("x64", StringComparison.OrdinalIgnoreCase)) ||
                              asset.Name.Equals("ilionhud.cer", StringComparison.OrdinalIgnoreCase) ||
                              asset.Name.Equals("install.ps1", StringComparison.OrdinalIgnoreCase) ||
-                             asset.Name.Equals("install.cmd", StringComparison.OrdinalIgnoreCase);
+                             asset.Name.Equals("install.cmd", StringComparison.OrdinalIgnoreCase) ||
+                             asset.Name.Equals("XaxSetup.exe", StringComparison.OrdinalIgnoreCase);
                 if (!wanted) continue;
 
                 var target = Path.Combine(DownloadFolder, asset.Name);
@@ -147,6 +148,32 @@ public static class Updater
         if (msix is null)
         {
             report("The download does not contain a package.");
+            return;
+        }
+
+        // The release's one-file setup does the whole job: certificate, framework packages, in-use
+        // files and the package itself. Prefer it when it is there, and let Windows ask for the one
+        // permission prompt it needs.
+        var setup = files.FirstOrDefault(f => Path.GetFileName(f).Equals("XaxSetup.exe", StringComparison.OrdinalIgnoreCase));
+        if (setup is not null)
+        {
+            Task.Run(() =>
+            {
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(setup)
+                    {
+                        UseShellExecute = true,
+                        Verb = "runas",
+                    });
+                    report("Windows needs one permission tap: accept it and the update installs.");
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("Setup file did not start", ex);
+                    report("Windows refused the update: " + ex.Message);
+                }
+            });
             return;
         }
 

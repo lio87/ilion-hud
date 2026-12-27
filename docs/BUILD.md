@@ -47,12 +47,19 @@ Output: `AppPackages\IlionHud_0.1.0.0_x64_...\IlionHud_...msix`.
 
 ### Install without PowerShell
 
-PowerShell is restricted on this Ally, so the manual route matters:
+The release carries `XaxSetup.exe`, which is the route to use: double-click it, choose **Yes** on
+the one Windows permission prompt, and it does everything below by itself, including closing an
+app that is holding a framework package.
 
-1. Copy `build\ilionhud.cer` and the `.msix` to the Ally.
+Doing it by hand, in this order (the framework packages first, or the `.msix` fails):
+
+1. Copy `ilionhud.cer`, the `.msix` and the three `.appx` files to the Ally, all in one folder.
 2. Double-click the `.cer` → **Install Certificate** → **Local Machine** → **Place all
    certificates in the following store** → **Browse** → **Trusted People** → finish.
-3. Double-click the `.msix` → **Install**.
+3. Double-click each `.appx` (VCLibs, CoreRuntime, CoreFramework) and let Windows install it. If one
+   says another app is using it (0x80073D02, usually Armoury Crate or Command Center), close that
+   app first, or skip it when it is already installed at the same version.
+4. Double-click the `.msix` → **Install**.
 
 No admin shell, no script execution policy involved.
 

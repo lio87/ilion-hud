@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    One file to install Xbox Ally X. It carries the package, the framework packages it needs and
+    the certificate, asks Windows for permission once (the manifest asks, not a script), and does
+    the install itself through the deployment API, so no PowerShell policy can stop it.
+
+    PayloadDir is the folder of files to carry. CI stages the build's own msix, appx and cer there.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>XaxSetup</AssemblyName>
+    <RootNamespace>IlionHud.Setup</RootNamespace>
+    <Product>Xbox Ally X</Product>
+    <AssemblyTitle>Xbox Ally X setup</AssemblyTitle>
+    <PayloadDir Condition="'$(PayloadDir)' == ''">payload</PayloadDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Everything in the payload folder rides inside the single exe. -->
+    <Content Include="$(PayloadDir)\*.*" Link="payload\%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
