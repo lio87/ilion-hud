@@ -58,10 +58,10 @@ jobs:
       # ini writer, the profiles, the backup/restore and the crash parser. Run them before the
       # package so a drift is a red build and not a package nobody can trust.
       # The suite is the guard on the one button's values, the ini writer, the profiles and the
-      # backup/restore. It had never run in CI, so it starts as a report rather than a gate: a
-      # failure must not cost the build a release before it has been looked at once.
+      # backup/restore. Run 39 proved it green (44 of 44) on the same code, so from here a failure
+      # is a red build rather than a note: it is the only thing that stops the design doc and the
+      # code from drifting apart again, which is exactly what happened to the preset.
       - name: Unit tests
-        continue-on-error: true
         shell: pwsh
         run: |
           $out = dotnet test tests/IlionHud.Logic.Tests --configuration Release 2>&1 | Out-String
