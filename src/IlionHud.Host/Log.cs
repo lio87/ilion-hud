@@ -42,15 +42,31 @@ public static class Log
         // host that dies before it can answer leaves the widget with nothing to show.
         try
         {
-            lock (Gate)
+            var shared = PackageFolder();
+            if (shared is not null)
             {
-                var folder = Windows.Storage.ApplicationData.Current.LocalFolder.Path;
-                File.AppendAllText(Path.Combine(folder, "host.log"), line + Environment.NewLine, Encoding.UTF8);
+                lock (Gate) File.AppendAllText(Path.Combine(shared, "host.log"), line + Environment.NewLine, Encoding.UTF8);
             }
         }
         catch
         {
             // Not inside the package: the file log above is the one that matters there.
+        }
+    }
+
+    /// <summary>The package's LocalState folder, found through the package identity this process has.</summary>
+    private static string? PackageFolder()
+    {
+        try
+        {
+            var family = Windows.ApplicationModel.Package.Current.Id.FamilyName;
+            var folder = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages", family, "LocalState");
+            return Directory.Exists(folder) ? folder : null;
+        }
+        catch
+        {
+            return null;
         }
     }
 }
