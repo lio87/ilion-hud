@@ -244,7 +244,8 @@ public sealed class IlionBackend : IDisposable
             {
                 var roots = Scan(true).Games.Select(g => g.Root).Where(Directory.Exists).ToArray();
                 var groups = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var mods = Array.Empty<InstallableMod>();
+                // BatchRequest is what NewInstallAsync takes; an empty list means engine plus base only.
+                var mods = Array.Empty<BatchRequest>();
 
                 var result = await _engine.NewInstallAsync(
                     game, exeDir, _engine.RemoteEngine, proxy, groups, mods, _gpu, roots, null, CancellationToken.None);
