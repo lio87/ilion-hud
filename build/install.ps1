@@ -26,7 +26,19 @@ if (-not $MsixPath -or -not (Test-Path $MsixPath)) { throw "No .msix found. Buil
 Write-Host "Trusting $CerPath for this machine..."
 Import-Certificate -FilePath $CerPath -CertStoreLocation "Cert:\LocalMachine\TrustedPeople" | Out-Null
 
-Write-Host "Installing $MsixPath..."
-Add-AppxPackage -Path $MsixPath
+# The package needs UWP framework packages that a clean Windows may not have. They ship next to
+# this script (the build puts them there), so they are installed first, quietly, when present.
+$deps = @(Get-ChildItem -Path $PSScriptRoot -Filter *.appx -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+if ($deps.Count -eq 0) {
+    $deps = @(Get-ChildItem -Path (Join-Path (Split-Path $PSScriptRoot -Parent) "AppPackages") -Recurse -Filter *.appx -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+}
+
+if ($deps.Count -gt 0) {
+    Write-Host "Installing $($deps.Count) framework package(s) the app needs..."
+    Add-AppxPackage -Path $MsixPath -DependencyPath $deps
+} else {
+    Write-Host "Installing $MsixPath..."
+    Add-AppxPackage -Path $MsixPath
+}
 
 Write-Host "Done. Open Xbox Game Bar and look for ILION HUD in the widgets list." -ForegroundColor Green

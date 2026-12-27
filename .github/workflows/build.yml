@@ -66,6 +66,11 @@ jobs:
             else { Write-Host "framework MISSING: $name" }
           }
 
+          # The framework packages the build put next to the package.
+          $built = @(Get-ChildItem -Path AppPackages -Recurse -Filter *.appx -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+          Write-Host "framework packages built with the package: $($built.Count)"
+          foreach ($dep in $built) { Write-Host "dep: $dep" }
+
           # Any dependency appx the SDK ships, so a clean image can be completed here.
           $roots = @("$env:ProgramFiles(x86)\Microsoft SDKs\Windows Kits\10\ExtensionSDKs", "$env:ProgramFiles\Microsoft SDKs\Windows Kits\10\ExtensionSDKs")
           $deps = @()
@@ -77,8 +82,9 @@ jobs:
           }
           Write-Host "dependency appx found on the image: $($deps.Count)"
 
-          # Step 2: install the package, with whatever dependencies the image has.
-          if ($deps.Count -gt 0) { Add-AppxPackage -Path $msix.FullName -DependencyPath $deps -ErrorAction Stop }
+          # Step 2: install the package, with the framework packages it needs.
+          $all = @($built) + @($deps)
+          if ($all.Count -gt 0) { Add-AppxPackage -Path $msix.FullName -DependencyPath $all -ErrorAction Stop }
           else { Add-AppxPackage -Path $msix.FullName -ErrorAction Stop }
 
           $pkg = Get-AppxPackage -Name IlionHud
@@ -117,7 +123,9 @@ jobs:
           $tag = "build-${{ github.run_number }}"
           $msix = Get-ChildItem -Path AppPackages -Recurse -Filter *.msix | Select-Object -First 1
           if (-not $msix) { throw "No .msix to publish" }
-          gh release create $tag $msix.FullName build/ilionhud.cer build/install.ps1 build/install.cmd `
+          $assets = @($msix.FullName, "build/ilionhud.cer", "build/install.ps1", "build/install.cmd")
+          $assets += Get-ChildItem -Path AppPackages -Recurse -Filter *.appx -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+          gh release create $tag @assets `
             --title "XAX test build ${{ github.run_number }}" `
             --notes "Test build from commit ${{ github.sha }}. On the Ally: download all four files into one folder, then right-click install.cmd and Run as administrator. It trusts ilionhud.cer for the machine and adds the .msix. docs/BUILD.md has the manual route if scripts are blocked." `
             --prerelease
