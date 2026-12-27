@@ -1,5 +1,18 @@
 # On-device test plan (ROG Ally X)
 
+## 0. Installing on a machine where PowerShell is restricted
+
+No PowerShell needed:
+1. Download the four release files into one folder.
+2. Double-click `ilionhud.cer` → **Install Certificate** → **Local Machine** → Next →
+   **Place all certificates in the following store** → Browse → **Trusted People** → Next → Finish.
+3. Double-click the `.msix`. If Windows still refuses, Settings → System → For developers →
+   turn on installing apps from any source, then double-click the `.msix` again.
+
+`install.cmd` is the shortcut when policy is only *restricted* (it passes `-ExecutionPolicy Bypass`).
+It fails when AppLocker or a WDAC policy blocks scripts outright, which is when the route above is
+the only one.
+
 Run in order. Stop at the first failure and send back the row number: each step tests one
 thing the desktop cannot test.
 
