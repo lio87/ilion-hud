@@ -58,8 +58,28 @@ jobs:
           # Step 1 of the user's instructions: the certificate into Trusted People.
           Import-Certificate -FilePath build/ilionhud.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
 
-          # Step 2: install the package. This fails loudly on a missing framework dependency.
-          Add-AppxPackage -Path $msix.FullName -ErrorAction Stop
+          # What the package asks for, and what this image actually has.
+          $wanted = @("Microsoft.NET.CoreRuntime.2.2", "Microsoft.NET.CoreFramework.Debug.2.2", "Microsoft.VCLibs.140.00")
+          foreach ($name in $wanted) {
+            $found = Get-AppxPackage -AllUsers -Name $name -ErrorAction SilentlyContinue
+            if ($found) { Write-Host "framework present: $name $($found.Version)" }
+            else { Write-Host "framework MISSING: $name" }
+          }
+
+          # Any dependency appx the SDK ships, so a clean image can be completed here.
+          $roots = @("$env:ProgramFiles(x86)\Microsoft SDKs\Windows Kits\10\ExtensionSDKs", "$env:ProgramFiles\Microsoft SDKs\Windows Kits\10\ExtensionSDKs")
+          $deps = @()
+          foreach ($root in $roots) {
+            if (-not (Test-Path $root)) { continue }
+            $deps += Get-ChildItem -Path $root -Recurse -Filter *.appx -ErrorAction SilentlyContinue |
+                     Where-Object { $_.FullName -match 'VCLibs' -and $_.FullName -match 'x64' } |
+                     Select-Object -ExpandProperty FullName
+          }
+          Write-Host "dependency appx found on the image: $($deps.Count)"
+
+          # Step 2: install the package, with whatever dependencies the image has.
+          if ($deps.Count -gt 0) { Add-AppxPackage -Path $msix.FullName -DependencyPath $deps -ErrorAction Stop }
+          else { Add-AppxPackage -Path $msix.FullName -ErrorAction Stop }
 
           $pkg = Get-AppxPackage -Name IlionHud
           if (-not $pkg) { throw "The package did not register." }
