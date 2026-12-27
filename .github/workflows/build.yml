@@ -47,7 +47,8 @@ jobs:
       # The install test runs the exact steps we give the user, on a clean Windows image.
       # If a framework package is missing, Add-AppxPackage fails here instead of on his Ally.
       - name: Install test
-        shell: pwsh
+        # Windows PowerShell 5.1, not pwsh: the Appx module refuses to load in PowerShell 7.
+        shell: powershell
         run: |
           $ErrorActionPreference = "Stop"
           $msix = Get-ChildItem -Path AppPackages -Recurse -Filter *.msix | Select-Object -First 1
