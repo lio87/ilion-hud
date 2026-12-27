@@ -1,0 +1,71 @@
+# The per-game config database
+
+A file of per-game configurations for the Z1E, and a rule for how much each entry may claim.
+
+## The one rule that makes this usable
+
+Every entry carries an evidence label, and the widget prints it on the row:
+
+| Label | Means | Who can write it |
+|---|---|---|
+| `TESTED` | recorded on Lyes's Ally, dated, with the game build | only a run on his device |
+| `COMMUNITY` | a named third party says so, with a URL and a date | a source I can cite |
+| `DERIVED` | computed from the game's own detected tech plus his standing rules | nobody; the host works it out |
+
+Precedence is `TESTED` > `COMMUNITY` > `DERIVED`. A community entry can never overwrite a tested
+one, and nothing is ever presented as tested because it looked reasonable.
+
+There is no "best" label. "Best for this game" is only ever a `TESTED` entry; everything else
+is "the recommended starting point", which is a different sentence.
+
+## What a config is made of - all real keys, no inventions
+
+Every field below exists in the published `OptiScaler.ini`; the comments quoted are OptiScaler's
+own. The seed values come from his two statements (17 W / 60 cap / dynamic MFG on Dec 20, and
+"FSR 4 Lite lossy, snappier like 1x gen, battery" on Dec 27).
+
+| Field | Key | Value | Where it comes from |
+|---|---|---|---|
+| Upscaler | `Upscalers/Dx12Upscaler` | `ffx` | FSR 4 through ILION |
+| FSR 4 model | `FSR/Fsr4Model` | `3` (INT8 Lite) | the ini: *"INT8 Lite only uses standard shader features so it can run on any GPU"* - on an RDNA 3 APU this is the model that runs at all |
+| Preset | `FSR/Fsr4Preset` | `2` (Balanced) | his "best FPS at least battery without hurting quality much" |
+| Frame gen | `FrameGen/Enabled` | `true` | his chain |
+| FG input | `FrameGen/FGInput` | `dlssg` if the game ships DLSSG, else `upscaler` | the ini's own requirement for `dlssg` |
+| FG output | `FrameGen/FGOutput` | `xefg` | the base installs `libxess_fg.dll` and `libxell.dll` |
+| Generated frames | `FrameGen/InterpolationCount` | `1` (= 2X, one generated frame) | *"1 = 2X"* in the ini; his "1x gen" |
+| Dynamic MFG | `FrameGen/DynamicMFG` | `true` | his Dec 20 "dynamic mfg" |
+| MFG target | `FrameGen/FramerateTargetDMFG` | `60` | his cap |
+| Drop to 1X when close | `FrameGen/DynamicAllow1X` | `true` | *"Lets Dynamic MFG turn frame generation off when the game alone gets close enough"* - this is the battery lever |
+| Frame cap | `Framerate/FramerateLimit` | `60` | his cap |
+| Latency | `fakenvapi/LowLatencyInput`, `LowLatencyOutput` | `auto` | the ini's auto already prefers Reflex and falls back to AntiLag 2; forcing `2` would override a game's own Reflex, which is worse |
+| Power | - | 17 W | **not settable here**: Armoury Crate. The database records it, the widget shows it as a reminder, and never claims to set it |
+
+`4.1.2l-lossy` is not an ini value. It is a shader-override build that ILION ships as the
+`fsr4-variantes` catalog package, so the entry records it as an **install variant**, not as a
+key the HUD writes. Its own warning file is blunt: it changes the picture, and it is never for
+online games or anything with anti-cheat. That warning travels with the entry.
+
+## Online games
+
+The database has a `multiplayer` flag. Any game flagged multiplayer, or found with an
+anti-cheat marker next to its exe, gets the warning on every row and no install offered. FSR 4
+Lite through OptiScaler is a modified DLL inside the game; the ban risk is real and the HUD
+says so rather than burying it.
+
+## Storage and updates
+
+- `data/profiles.json` ships with the host: the `default` entry and any family rules
+  (for example RE Engine games needing REFramework).
+- `%LOCALAPPDATA%\IlionHud\profiles\<game id>.json` holds `TESTED` entries recorded on the
+  device. It always wins.
+- v1 has no network fetch. An update to the shipped file arrives with an app update, which
+  keeps the whole thing auditable and offline. A remote file would need the same signature
+  story as ILION's manifests, and that is not a thing to bolt on late.
+
+## What it will not do
+
+- It will not ship a list of per-game claims I cannot source. The seed has one `DERIVED`
+  default and family rules with a citation; per-game `COMMUNITY` entries arrive only with a
+  URL, and `TESTED` only from his own runs.
+- It will not set the power profile, and it will not pretend the 17 W target is enforced.
+- It will not touch a game it has flagged as multiplayer or anti-cheat protected.

@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "updated": "2026-12-27",
+  "note": "Per-game configs for the Z1E. Evidence is TESTED (recorded on the device), COMMUNITY (named source with URL) or DERIVED (computed from the game's detected tech plus standing rules). TESTED beats COMMUNITY beats DERIVED. No entry may claim 'best' unless it is TESTED.",
+  "standingRules": {
+    "chip": "Z1E (amd_apu / RDNA 3 APU, no FP8)",
+    "frameCap": 60,
+    "powerTarget": "17 W or lower - Armoury Crate, not settable by the HUD",
+    "generatedFrames": 1,
+    "sources": [
+      "Lyes, 2026-12-20 (17 W, cap 60, dynamic MFG)",
+      "Lyes, 2026-12-27 (FSR 4 Lite lossy, snappier, battery)"
+    ]
+  },
+  "default": {
+    "id": "default",
+    "name": "Any DX12 game (Z1E low-end profile)",
+    "evidence": "DERIVED",
+    "source": "OptiScaler.ini key documentation + Lyes's standing rules",
+    "install": {
+      "fsr4Variant": "4.1.2l-lossy",
+      "variantNote": "ILION catalog package fsr4-variantes; changes the picture, never for online games",
+      "mods": []
+    },
+    "settings": {
+      "Upscalers/Dx12Upscaler": "ffx",
+      "FSR/Fsr4Model": "3",
+      "FSR/Fsr4Preset": "2",
+      "FrameGen/Enabled": "true",
+      "FrameGen/FGInput": "dlssg",
+      "FrameGen/FGOutput": "xefg",
+      "FrameGen/InterpolationCount": "1",
+      "FrameGen/DynamicMFG": "true",
+      "FrameGen/FramerateTargetDMFG": "60",
+      "FrameGen/DynamicAllow1X": "true",
+      "Framerate/FramerateLimit": "60"
+    },
+    "requires": {
+      "FGInput=dlssg": "the game ships Streamline + DLSSG; otherwise the host uses FGInput=upscaler",
+      "FGOutput=xefg": "libxess_fg.dll and libxell.dll, which the ILION base installs",
+      "FSR/Fsr4Model=3": "INT8 Lite is the only FSR 4 model an RDNA 3 APU runs"
+    },
+    "warnings": [
+      "Never in online games or games with anti-cheat"
+    ]
+  },
+  "families": [
+    {
+      "id": "re-engine",
+      "match": [
+        "re2",
+        "re3",
+        "re4",
+        "re7",
+        "re8",
+        "monster-hunter",
+        "dragons-dogma",
+        "pragmata",
+        "onimusha"
+      ],
+      "name": "Capcom RE Engine",
+      "evidence": "COMMUNITY",
+      "source": "https://github.com/drew1522/fsr4-lite-handheld (ROG Ally Life widget README, 2026-12-19)",
+      "note": "These need REFramework before OptiScaler works at all. The cited widget installs it automatically; the HUD will flag it and point at ILION Setup rather than installing a third thing itself.",
+      "requires": {
+        "reframework": true
+      }
+    }
+  ],
+  "games": []
+}
