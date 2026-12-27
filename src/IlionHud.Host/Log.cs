@@ -57,6 +57,7 @@ public static class Log
     /// <summary>The package's LocalState folder, found through the package identity this process has.</summary>
     private static string? PackageFolder()
     {
+#if WINDOWS
         try
         {
             var family = Windows.ApplicationModel.Package.Current.Id.FamilyName;
@@ -68,5 +69,9 @@ public static class Log
         {
             return null;
         }
+#else
+        // The unit tests compile this file for plain .NET, where there is no package identity.
+        return null;
+#endif
     }
 }
