@@ -229,19 +229,18 @@
     {
       "id": "fsr4model",
       "label": "FSR 4 model",
-      "sub": "Which FSR 4 network ILION loads",
+      "sub": "auto lets ILION pick: INT8 on RDNA 3, FP8 only where the GPU supports it",
       "section": "FSR",
-      "key": "Fsr4Model",
+      "key": "Fsr4ForceModel",
       "kind": "choice",
       "api": "dx12",
       "options": [
         "auto",
         "0",
         "1",
-        "2",
-        "3"
+        "2"
       ],
-      "best": "3"
+      "best": "auto"
     },
     {
       "id": "fsr4preset",

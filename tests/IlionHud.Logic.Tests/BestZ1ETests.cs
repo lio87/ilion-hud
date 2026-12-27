@@ -14,7 +14,7 @@ public class BestZ1ETests
     {
         var map = BestZ1E.Map();
         Assert.Equal("ffx", map["Upscalers/Dx12Upscaler"]);
-        Assert.Equal("3", map["FSR/Fsr4Model"]);   // INT8 Lite
+        Assert.Equal("auto", map["FSR/Fsr4ForceModel"]); // ILION sets INT8 on RDNA 3 itself
     }
 
     /// <summary>
@@ -47,6 +47,13 @@ public class BestZ1ETests
         Assert.Equal("auto", map["fakenvapi/LowLatencyInput"]);
         Assert.Equal("auto", map["fakenvapi/LowLatencyOutput"]);
         Assert.Equal("true", map["fakenvapi/UseFakenvapi"]);
+    }
+
+    [Fact]
+    public void The_variant_is_selected_only_when_it_is_named()
+    {
+        Assert.False(BestZ1E.Map().ContainsKey("FSR/Fsr4SrVariant"));
+        Assert.Equal("4.1.2l-lossy", BestZ1E.Map(variant: "4.1.2l-lossy")["FSR/Fsr4SrVariant"]);
     }
 
     [Fact]
@@ -91,7 +98,7 @@ public class ProfileTests
     {
         var profile = ProfileFiles.Default();
         Assert.Equal("default", profile.Id);
-        Assert.Equal("3", profile.Settings["FSR/Fsr4Model"]);
+        Assert.Equal("auto", profile.Settings["FSR/Fsr4ForceModel"]);
         Assert.Equal(BestZ1E.Map().Count, profile.Settings.Count);
     }
 

@@ -27,7 +27,8 @@ own. The seed values come from his two statements (17 W / 60 cap / dynamic MFG o
 | Field | Key | Value | Where it comes from |
 |---|---|---|---|
 | Upscaler | `Upscalers/Dx12Upscaler` | `ffx` | FSR 4 through ILION |
-| FSR 4 model | `FSR/Fsr4Model` | `3` (INT8 Lite) | the lightest model: the ini says it *"only uses standard shader features so it can run on any GPU"*. FP8 needs RDNA 4 (or RDNA 3 under Linux with the WMMA workaround), so it is out here; INT8 and INT8 RDNA2 do run on this chip, but Lite is the cheapest, which is what "low impact" asks for |
+| FSR 4 model | `FSR/Fsr4ForceModel` | `auto` | ILION's own `IdentifyGpu.cpp` sets `fsr4Support = INT8` on gfx11 (RDNA 3) by itself; forcing FP8 on this chip is exactly what falls back to FSR 3. `Fsr4Model` and `Fsr4GpuSupport` are stock-OptiScaler keys that ILION 1.5.6 does not read |
+| FSR 4 build | `FSR/Fsr4SrVariant` | `4.1.2l-lossy`, only when that folder exists | the engine's own `FSR4Versions.h` reads `ILION\FSR_Versions\<name>\amd_fidelityfx_upscaler_dx12.dll` and the ini key names the folder |
 | Preset | `FSR/Fsr4Preset` | **not written** | it sets the internal render resolution (Balanced is about 636p at 1080p out), and his rule for the button is no quality or resolution change, so the game's own preset stands |
 | Frame gen | `FrameGen/Enabled` | `true` | his chain |
 | FG input | `FrameGen/FGInput` | `dlssg` if the game ships DLSSG (nvngx_dlssg.dll, sl.interposer.dll or a streamline folder), else `upscaler` | the ini's own requirement for `dlssg`; the host decides this per game when the button is pressed |

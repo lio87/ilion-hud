@@ -150,6 +150,21 @@ public sealed class IlionBackend : IDisposable
             };
         }
 
+        // What the config actually asks for, so the HUD can say which model and variant are in play.
+        if (ini is not null)
+        {
+            var variant = ini.Get("FSR", "Fsr4SrVariant");
+            var forceModel = ini.Get("FSR", "Fsr4ForceModel");
+            json["fsr4"] = new JsonObject
+            {
+                ["variant"] = variant,
+                ["forceModel"] = forceModel,
+                ["text"] = "FSR 4: " + (string.IsNullOrWhiteSpace(variant) ? "default build" : variant) +
+                           ", model " + (string.IsNullOrWhiteSpace(forceModel) ? "auto" : forceModel) +
+                           " (auto is INT8 on RDNA 3, set by ILION itself)",
+            };
+        }
+
         // What the OptiScaler wiki lists for this game, as facts and a link.
         var note = GameNotes.Find(game.Name);
         if (note is not null)
@@ -440,12 +455,30 @@ public sealed class IlionBackend : IDisposable
         var safety = AntiCheat.Scan(exeDir);
         var installed = SetupEngine.InstalledIlion(exeDir);
 
+        // The two things the ini cannot carry are installed first, so the variant can be selected below.
+        var parts = new JsonArray();
+        if (installed is not null && !safety.Protected)
+        {
+            parts.Add(MessageOf(EnsureMfgUnlocker(game, exeDir)));
+            parts.Add(MessageOf(AddLiteLossy()));
+        }
+        else
+        {
+            parts.Add(installed is null
+                ? "Install ILION first: the Unlocker and Lite Lossy go into its folders."
+                : "Anti-cheat game: nothing else was installed.");
+        }
+
         // FGInput depends on the game: dlssg needs Streamline and nvngx_dlssg, so it is only used
         // when the game actually ships them. Otherwise the upscaler's own output feeds frame gen.
         var fgInput = HasDlssg(exeDir) ? BestZ1E.DllsgInput : BestZ1E.UpscalerInput;
 
+        // Only select the variant when its folder is really there, so ILION is never pointed at nothing.
+        var variantPath = Path.Combine(exeDir, "ILION", "FSR_Versions", BestZ1E.LossyVariant);
+        var variant = File.Exists(Path.Combine(variantPath, "amd_fidelityfx_upscaler_dx12.dll")) ? BestZ1E.LossyVariant : null;
+
         var changed = new List<string>();
-        foreach (var pair in BestZ1E.Map(fgInput))
+        foreach (var pair in BestZ1E.Map(fgInput, variant))
         {
             var cut = pair.Key.IndexOf('/');
             if (cut <= 0) continue;
@@ -463,19 +496,6 @@ public sealed class IlionBackend : IDisposable
 
         Log.Info($"Best for Z1E applied to {game.Name}: {changed.Count} key(s) written.");
 
-        // The two things the ini cannot carry: the frame gen variant and the FSR 4 build.
-        var parts = new JsonArray();
-        if (installed is not null && !safety.Protected)
-        {
-            parts.Add(MessageOf(EnsureMfgUnlocker(game, exeDir)));
-            parts.Add(MessageOf(AddLiteLossy()));
-        }
-        else
-        {
-            parts.Add(installed is null
-                ? "Install ILION first: the Unlocker and Lite Lossy go into its folders."
-                : "Anti-cheat game: nothing else was installed.");
-        }
 
         var written = new JsonArray();
         foreach (var key in changed) written.Add(JsonValue.Create(key));
@@ -686,10 +706,12 @@ public sealed class IlionBackend : IDisposable
     private static JsonArray FsrVariants(string exeDir)
     {
         var list = new JsonArray();
+        // What the engine reads (FSR4Versions.h): ILION\FSR_Versions, then the older OptiScaler\FSR4.
         var roots = new[]
         {
-            Path.Combine(exeDir, "ILION", "Escaladores", "FSR4"),
             Path.Combine(exeDir, "ILION", "FSR_Versions"),
+            Path.Combine(exeDir, "OptiScaler", "FSR4"),
+            Path.Combine(exeDir, "ILION", "Escaladores", "FSR4"),
         };
 
         foreach (var root in roots)
@@ -709,7 +731,7 @@ public sealed class IlionBackend : IDisposable
                         ["name"] = Path.GetFileName(folder),
                         ["file"] = Path.GetFileName(dll),
                         ["mb"] = Math.Round(new FileInfo(dll).Length / 1024.0 / 1024.0, 1),
-                        ["legacy"] = root.EndsWith("FSR_Versions", StringComparison.OrdinalIgnoreCase),
+                        ["legacy"] = root.EndsWith("Escaladores", StringComparison.OrdinalIgnoreCase),
                     });
                 }
             }
@@ -744,7 +766,8 @@ public sealed class IlionBackend : IDisposable
         if (SetupEngine.InstalledIlion(exeDir) is null)
             return Fail("Install ILION in this game first; the build goes into its variant folder.");
 
-        var target = Path.Combine(exeDir, "ILION", "Escaladores", "FSR4", "4.1.2l-lossy");
+        // The engine's own reader: ILION\FSR_Versions\<name>\amd_fidelityfx_upscaler_dx12.dll
+        var target = Path.Combine(exeDir, "ILION", "FSR_Versions", BestZ1E.LossyVariant);
         var temp = Path.Combine(Path.GetTempPath(), "ilion-hud-fsr4l-lossy.zip");
 
         try
@@ -796,7 +819,7 @@ public sealed class IlionBackend : IDisposable
             {
                 ["path"] = target,
                 ["sha256"] = dllHash,
-                ["message"] = "Lite Lossy installed. In ILION's menu, pick FSR 4 · 4.1.2l-lossy for this game.",
+                ["message"] = "Lite Lossy installed as " + BestZ1E.LossyVariant + ". XAX Mode selects it.",
             });
         }
         catch (Exception ex)

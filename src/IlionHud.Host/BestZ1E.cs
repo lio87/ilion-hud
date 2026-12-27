@@ -22,8 +22,8 @@ public static class BestZ1E
         new("Upscalers", "Dx12Upscaler", "ffx",
             "FSR 4 through ILION: the only ML upscaler that runs on this chip"),
 
-        new("FSR", "Fsr4Model", "3",
-            "INT8 Lite: the ini says it uses only standard shader features, so it runs on any GPU"),
+        new("FSR", "Fsr4ForceModel", "auto",
+            "ILION detects the model itself: on RDNA 3 (gfx11) its own code sets INT8, so forcing FP8 is what would drop to FSR 3"),
         new("FSR", "Fsr4Preset", "2",
             "Balanced: near native at 900p for less GPU than Quality"),
 
@@ -54,16 +54,23 @@ public static class BestZ1E
             "auto picks what the setup actually uses: XeLL with XeFG (Anti-Lag 2 is not the one in play there), Anti-Lag 2 when the game's own FSR-FG reports through it"),
     };
 
+    /// <summary>
+    /// The FSR 4 variant is a folder name ILION reads from its own FSR_Versions folder. The one
+    /// button selects it only when that folder is actually there.
+    /// </summary>
+    public const string LossyVariant = "4.1.2l-lossy";
+
     /// <summary>The frame gen input depends on the game, so the one button decides it at apply time.</summary>
     public const string DllsgInput = "dlssg";
     public const string UpscalerInput = "upscaler";
 
     /// <summary>"Section/Key" to value, which is how profiles store settings.</summary>
-    public static Dictionary<string, string> Map(string fgInput = DllsgInput)
+    public static Dictionary<string, string> Map(string fgInput = DllsgInput, string? variant = null)
     {
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in Entries) map[entry.Section + "/" + entry.Key] = entry.Value;
         map["FrameGen/FGInput"] = fgInput;
+        if (!string.IsNullOrEmpty(variant)) map["FSR/Fsr4SrVariant"] = variant;
         return map;
     }
 

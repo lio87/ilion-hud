@@ -274,6 +274,7 @@ namespace IlionHud.Widget
             AddOldBackups(status);
             AddCrash(status);
             AddGameNote(status);
+            AddFsr4(status);
         }
 
         private void AddSettings(JsonArray settings)
@@ -367,6 +368,13 @@ namespace IlionHud.Widget
             var newest = backups.GetObjectAt(0);
             AddAction("act:restoreold", "Put the saved OptiScaler back",
                 newest.GetNamedString("when", "") + " · " + newest.GetNamedNumber("files", 0) + " files saved", PanelSetup);
+        }
+
+        private void AddFsr4(JsonObject status)
+        {
+            var fsr = status.GetNamedObject("fsr4", null);
+            if (fsr == null) return;
+            AddInfo("What is loaded", fsr.GetNamedString("text", ""));
         }
 
         private void AddGameNote(JsonObject status)
