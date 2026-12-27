@@ -62,7 +62,14 @@ jobs:
       # failure must not cost the build a release before it has been looked at once.
       - name: Unit tests
         continue-on-error: true
-        run: dotnet test tests/IlionHud.Logic.Tests --configuration Release
+        shell: pwsh
+        run: |
+          $out = dotnet test tests/IlionHud.Logic.Tests --configuration Release 2>&1 | Out-String
+          Write-Host $out
+          $code = $LASTEXITCODE
+          $line = ($out -split "`n" | Select-String 'Failed!|Passed!' | Select-Object -First 1)
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Unit tests:** $line"
+          if ($code -ne 0) { throw "Unit tests failed: $line" }
 
       - name: Build package
         shell: pwsh
@@ -191,5 +198,6 @@ jobs:
 
           $after = Get-AppxPackage -Name IlionHud
           Write-Host "now: $($after.Version)"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Update test:** installed $($before.Version), then installed $($new.Name) over it; now $($after.Version)."
           if ([version]$after.Version -le [version]$before.Version) { throw "The version did not move: the update did not take." }
           Write-Host "UPDATE TEST PASSED: $($before.Version) -> $($after.Version) in place, same certificate."
