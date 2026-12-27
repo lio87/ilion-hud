@@ -12,6 +12,7 @@
     <Compile Include="..\..\src\IlionHud.Host\AppPaths.cs" Link="AppPaths.cs" />
     <Compile Include="..\..\src\IlionHud.Host\Log.cs" Link="Log.cs" />
     <Compile Include="..\..\src\IlionHud.Host\Profiles.cs" Link="Profiles.cs" />
+    <Compile Include="..\..\src\IlionHud.Host\ExeNames.cs" Link="ExeNames.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

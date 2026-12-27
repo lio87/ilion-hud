@@ -259,6 +259,13 @@ namespace IlionHud.Widget
             if (safety != null && safety.GetNamedBoolean("antiCheat", false))
                 BadgeLine.Text = "Anti-cheat detected · single player only";
 
+            var deck = status.GetNamedObject("deck", null);
+            if (deck != null)
+            {
+                var rating = deck.GetNamedString("rating", "");
+                if (rating.Length > 0) BadgeLine.Text += " · Deck: " + rating;
+            }
+
             AddSettings(status.GetNamedArray("settings", null));
             AddActions();
             AddSetup();

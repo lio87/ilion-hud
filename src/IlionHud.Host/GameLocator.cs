@@ -33,14 +33,29 @@ public static class GameLocator
                 var exe = process.MainModule?.FileName;
                 if (string.IsNullOrEmpty(exe)) continue;
 
+                var window = process.MainWindowHandle != IntPtr.Zero;
+
                 var game = scan.Games.FirstOrDefault(g =>
                     exe.StartsWith(g.Root, StringComparison.OrdinalIgnoreCase));
-                if (game is null) continue;
+
+                if (game is not null)
+                {
+                    // Every game the HUD recognises teaches the exe-name book its name, so a copy
+                    // of the same game outside a launcher is still identified later.
+                    var appId = game.Platform.Equals("Steam", StringComparison.OrdinalIgnoreCase) ? game.Id : null;
+                    ExeNames.Learn(exe, game.Name, appId);
+                }
+                else
+                {
+                    if (!window) continue;
+                    game = KnownElsewhere(exe);
+                    if (game is null) continue;
+                }
 
                 var dir = Path.GetDirectoryName(exe);
                 if (string.IsNullOrEmpty(dir)) continue;
 
-                candidates.Add((new RunningGame(game, exe, dir, process.Id), process.MainWindowHandle != IntPtr.Zero, process.WorkingSet64));
+                candidates.Add((new RunningGame(game, exe, dir, process.Id), window, process.WorkingSet64));
             }
             catch
             {
@@ -57,5 +72,27 @@ public static class GameLocator
             .ThenByDescending(c => c.WorkingSet)
             .Select(c => c.Game)
             .FirstOrDefault();
+    }
+
+    /// <summary>
+    /// A game that is not in any launcher library. Two things make it one: the exe-name book
+    /// knows it, or its folder already carries ILION or OptiScaler. A window alone is never
+    /// enough, so a browser or a launcher updater is not mistaken for a game.
+    /// </summary>
+    private static LibraryGame? KnownElsewhere(string exe)
+    {
+        var dir = Path.GetDirectoryName(exe);
+        if (string.IsNullOrEmpty(dir)) return null;
+
+        var learned = ExeNames.Find(exe);
+        var installed = File.Exists(Path.Combine(dir, "OptiScaler.ini"))
+                        || Directory.Exists(Path.Combine(dir, "ILION"));
+        if (learned is null && !installed) return null;
+
+        var title = learned is not null && learned.Title.Length > 0 ? learned.Title : ExeNames.TitleFrom(exe);
+        if (string.IsNullOrWhiteSpace(title)) return null;
+
+        var id = "exe:" + Path.GetFileNameWithoutExtension(exe).ToLowerInvariant();
+        return new LibraryGame(id, title, "Outside a launcher", dir, Path.GetFileName(exe));
     }
 }

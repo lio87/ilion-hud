@@ -100,6 +100,24 @@ public sealed class IlionBackend : IDisposable
             ["running"] = running is not null,
         };
 
+        // Steam's own Deck rating, when the game is on Steam. Cached for a month; the first
+        // read is a background fetch, so the HUD never waits on Steam to draw a row.
+        if (game.Platform.Equals("Steam", StringComparison.OrdinalIgnoreCase) && uint.TryParse(game.Id, out var appId))
+        {
+            var rating = DeckRating.Cached(appId);
+            if (rating is not null)
+            {
+                json["deck"] = new JsonObject
+                {
+                    ["rating"] = rating,
+                    ["appid"] = appId,
+                    ["source"] = "Steam Deck compatibility: SteamOS, different chip, not tested on this Ally",
+                };
+            }
+
+            DeckRating.RefreshInBackground(appId);
+        }
+
         json["ilion"] = new JsonObject
         {
             ["installed"] = installed is not null,
