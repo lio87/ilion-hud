@@ -31,23 +31,36 @@ Radeon 780M / Z1 / Steam Deck" - not to `rdna3`. Two consequences the HUD states
 That second point is the one to be careful with: it would be easy, and wrong, to read
 `recomendado` as "recommended for Z1E". It is not.
 
-## 2. The Z1E target
+## 2. His own setup and target
 
-His stated target (2026-12-20): keep it at **17 W or lower**, **capped at 60 fps**, and use
-whatever frame-generation multiplier keeps it snappy rather than a fixed x2. That is a rule
-about the *ini*, not about mods, and it is what the `YOUR Z1E` chip means:
+His words, 2026-12-20: *"My target use dynamic mfg capped 60fps, doesn't matter x2 or x3, only
+keep the wattage 17watt and lower"*, with the frame-gen chain he described that day: DLSSG
+through Streamline as the input, XeFG as the output, through OptiScaler. That is what the
+`YOUR SETUP` and `YOUR Z1E` chips mean, and it is the only evidence behind those rows:
 
-| Row | Value | Why |
-|---|---|---|
-| Upscaler | `ffx` (FSR 4 path) | ILION's own default for a capable AMD GPU, and what his current games use |
-| Frame gen output | `fsrfg` | runs on the shader cores, which is all the Z1E has |
-| HUD fix | `true`, limit `1` | the UI has to stay out of generated frames or it doubles |
-| Frame rate cap | `60` | his cap, so frame gen has a target to fill |
+| Row | Value | Chip | What it rests on |
+|---|---|---|---|
+| Upscaler | `auto` | `ILION` | OptiScaler's own default rule: DLSS on a capable NVIDIA GPU, FSR 4 on a capable AMD GPU, XeSS otherwise. The HUD does not pick a model for him. |
+| Frame gen input | `dlssg` | `YOUR SETUP` | his description of his own chain, 2026-12-20 |
+| Frame gen output | `xefg` | `YOUR SETUP` | same |
+| Frame rate cap | `60` | `YOUR Z1E` | his words, 2026-12-20 |
+| HUD fix | - | `NO DATA` | nothing he has said or run says he sets it. The row says no data rather than guessing. |
 
-This rule is a **proposal the HUD shows before it writes anything**. It is not yet proven on
-his device, and the exact key combination that gives "dynamic x2/x3 at 17 W" needs one game
-where he confirms the result. Until then the row says so and "Apply recommended" is a single
-confirmed write of four ini values.
+Two rules follow from this, and they are the point of the whole design:
+
+1. **A value is only labelled with a source it actually came from.** If there is no evidence,
+   the row says `NO DATA` and the action becomes "Apply what is known", which writes only the
+   rows that have one. Nothing is ever written because it looked like a good idea.
+2. **ILION's catalog does not prescribe ini values.** It says which mods fit which chip and
+   API, and nothing about which upscaler or frame-gen chain to use. So no ini row may carry
+   the `ILION` chip unless OptiScaler's own documented default is what is being shown.
+
+The first draft of this document got that wrong: it recommended `fsrfg`/OptiFG with an `ILION`
+chip. It was neither his setup nor anything the catalog says. Corrected here so it is not
+repeated, and the renders were rebuilt.
+
+The 17 W ceiling is not in this table because the HUD cannot set it: that is an Armoury Crate
+power profile, outside the ini and outside this widget.
 
 ## 3. Measured profiles: the only thing that can be called "best for this game"
 
