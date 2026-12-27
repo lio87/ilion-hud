@@ -4,10 +4,10 @@ A private Xbox Game Bar widget for the ASUS ROG Ally X that installs, verifies a
 controls [OptiScaler ILION](https://github.com/ENE4S/ILION-Setup) per game without
 leaving Xbox full screen mode.
 
-> **Status: source only.** Nothing in this repository has been compiled or run yet.
-> The Game Bar widget is a UWP XAML app and can only be built on Windows with the
-> Windows SDK and the UWP workload, so the first build and every on-device test
-> happen on the Ally X. See `docs/BUILD.md` and `docs/ALLY-TEST-PLAN.md`.
+> **Status: it builds, it has not been run.** GitHub Actions produces a signed
+> MSIX on `windows-2022` (run 6, 3m24s, artifact `ILION-HUD-msix`). No one has
+> installed it on the Ally X yet, so nothing below is proven on the device. See
+> `docs/BUILD.md` and `docs/ALLY-TEST-PLAN.md`.
 
 ## What it is
 

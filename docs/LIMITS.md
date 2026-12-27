@@ -1,9 +1,10 @@
 # Limits and what is not proven
 
-## Not built yet
+## Built, not yet run
 
-Nothing in this repository has been compiled. There is no MSIX, no installed widget, and no
-on-device result. Treat every claim below as "written", not "working".
+The MSIX compiles, packs and signs in CI. Nothing has been installed on the Ally X and no
+screen in this repository has come from the real widget. Treat every claim below as
+"written and compiled", not "working".
 
 ## Not the same thing as an Xbox HUD
 

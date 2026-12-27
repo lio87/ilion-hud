@@ -1,7 +1,12 @@
 # Build and install
 
-Nothing here has been compiled yet. This is the first thing to run, and the first
-place that will need a fix; the notes at the bottom say where to look.
+The package builds. Run 6 on `windows-2022` produced a signed MSIX in 3m24s and
+uploaded it as the `ILION-HUD-msix` artifact, which also carries the `.cer` that
+matches the signature. Getting there took four failures, all of them now fixed:
+`AppServiceConnection.AppServiceName` (not `ServiceName`), `BatchRequest` as the
+type `NewInstallAsync` takes, a `Windows.UI.Xaml.Input` using for `FocusManager`,
+and the desktop-extension `SDKReference` that makes `FullTrustProcessLauncher`
+visible. What has *not* happened is an install on the Ally X.
 
 ## What the build machine needs
 
@@ -51,20 +56,14 @@ PowerShell is restricted on this Ally, so the manual route matters:
 
 No admin shell, no script execution policy involved.
 
-## Where the first build will probably stop
+## What the build settled
 
-These are the three places where a hand-written project can disagree with the real
-toolchain. Each one fails loudly, with the file and element named:
-
-1. **Manifest element order.** `Package.appxmanifest` puts `Applications`, then
-   `Capabilities`, then the top-level `Extensions` (proxy/stub). If the schema wants a
-   different order, the error names the element.
-2. **`windows.appService` EntryPoint.** It points at the app class
-   (`IlionHud.Widget.App`) because the widget uses the single-process model and handles
-   `OnBackgroundActivated`. If the packer rejects it, the alternative is a class
-   implementing `IBackgroundTask`.
-3. **UWP workload on CI.** `.github/workflows/build.yml` assumes `windows-2022` ships the
-   UWP workload. If it does not, the job fails at the widget build step, not before.
+- `windows-2022` does ship the UWP workload and SDK 10.0.22621, so CI can build this.
+- The manifest as written is accepted: the game bar extension, the app service with
+  `EntryPoint="IlionHud.Widget.App"`, the full-trust process and the proxy/stub block.
+- msbuild signs while it packs when given `PackageCertificateKeyFile`; `signtool` is not
+  needed. The certificate is generated per run, so the `.cer` from the same artifact is
+  the one to trust.
 
 ## After it installs
 

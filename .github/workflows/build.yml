@@ -1,10 +1,9 @@
 name: build
 
-# Manual only while the package is being brought up: a failing run per push filled
-# the user's inbox and burned Actions minutes. Turn the push trigger back on when
-# the build is green.
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
   msix:
