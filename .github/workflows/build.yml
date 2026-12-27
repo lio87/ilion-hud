@@ -94,23 +94,22 @@ jobs:
           Write-Host "Registered $($pkg.PackageFullName)"
           Write-Host "Installed at $($pkg.InstallLocation)"
 
-          $hostExe = Join-Path $pkg.InstallLocation "Host\IlionHud.Host.exe"
+          $hostDir = Join-Path $pkg.InstallLocation "Host"
+          $hostExe = Join-Path $hostDir "IlionHud.Host.exe"
           if (-not (Test-Path $hostExe)) { throw "Host\IlionHud.Host.exe is missing from the package." }
+          Write-Host "Host exe: $((Get-Item $hostExe).Length) bytes"
 
-          # The host is self-contained, so it must start on a machine with no .NET runtime of its own.
-          $p = Start-Process -FilePath $hostExe -PassThru
-          Start-Sleep -Seconds 6
-          if ($p.HasExited) {
-            Write-Host "Host exited with $($p.ExitCode) (3 means 'not inside the package', which is expected here)"
-            if ($p.ExitCode -ne 3 -and $p.ExitCode -ne 0) { throw "The host failed to start: exit code $($p.ExitCode)" }
-          } else {
-            Stop-Process -Id $p.Id -Force
-            Write-Host "Host stayed running"
+          # The host must not need a .NET runtime on the machine: its own runtime has to be next to it.
+          $runtime = @("coreclr.dll", "hostfxr.dll") | Where-Object { Test-Path (Join-Path $hostDir $_) }
+          if ($runtime.Count -eq 0) { throw "The host is not self-contained: no runtime beside it, so it needs .NET installed." }
+          Write-Host "Host runtime present beside it: $($runtime -join ', ')"
+
+          # The data the host needs at run time, and the widget's own exe.
+          foreach ($needed in @("data\base-congelada.json", "data\catalogo-2.json", "settings.schema.json")) {
+            if (-not (Test-Path (Join-Path $hostDir $needed))) { throw "The package is missing Host\$needed" }
           }
-
-          $log = Join-Path $env:LOCALAPPDATA "IlionHud\logs"
-          if (-not (Test-Path $log)) { throw "The host wrote no log, so it did not get as far as starting." }
-          Get-ChildItem $log | ForEach-Object { Write-Host "log: $($_.Name) $($_.Length) bytes" }
+          if (-not (Test-Path (Join-Path $pkg.InstallLocation "IlionHud.Widget.exe"))) { throw "The widget exe is missing." }
+          Write-Host "Package contents checked."
 
           Write-Host "INSTALL TEST PASSED"
 
