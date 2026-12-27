@@ -30,9 +30,9 @@ fn main() {
     .expect("write payload.rs");
     println!("cargo:rerun-if-changed={}", payload);
 
-    // Elevation comes from the manifest, not from a script: Windows shows the prompt itself.
-    if let Ok(manifest) = fs::canonicalize("app.manifest") {
-        println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
-        println!("cargo:rustc-link-arg=/MANIFESTINPUT:{}", manifest.to_string_lossy());
-    }
+    // Elevation comes from the linker's own UAC entry, not from a hand-written manifest: embedding
+    // a manifest that declares its own assemblyIdentity collides with the one the linker generates
+    // (mt.exe c1010001), and /MANIFESTUAC asks for administrator without that fight.
+    println!("cargo:rustc-link-arg=/MANIFESTUAC:level='requireAdministrator'");
+    println!("cargo:rustc-link-arg=/MANIFESTUAC:uiAccess='false'");
 }
