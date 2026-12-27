@@ -270,6 +270,7 @@ namespace IlionHud.Widget
             AddActions();
             AddSetup();
             AddVariants(status);
+            AddOldOptiscaler(status);
         }
 
         private void AddSettings(JsonArray settings)
@@ -329,6 +330,22 @@ namespace IlionHud.Widget
 
             AddInfo("3X ceiling", "The multiplier is set to 3X. If the in-game menu stops at 2X, this OptiScaler build does not allow more; the MFG Unlocker is what raises it.");
             AddInfo("17 W test challengers", "NoExcuse-SR FSR4- Lite and DittoSR: hand-installed, never in a default, only a 17 W test against Lite Lossy.");
+        }
+
+        private void AddOldOptiscaler(JsonObject status)
+        {
+            var old = status.GetNamedObject("oldOptiscaler", null);
+            if (old == null) return;
+
+            var binary = old.GetNamedString("binary", "OptiScaler");
+            var version = old.GetNamedString("version", "");
+            var ini = old.GetNamedString("ini", "");
+
+            var text = binary + (version.Length > 0 ? " " + version : "") + ", not ILION.";
+            if (ini.Length > 0) text += " Its config: " + ini + ".";
+            text += " Install ILION backs it up and replaces it; Undo puts it back.";
+
+            AddInfo("OptiScaler already in this game", text);
         }
 
         private void AddVariants(JsonObject status)

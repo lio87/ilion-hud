@@ -86,8 +86,10 @@ package registered, host runtime and data files present.
 
 ## 10. Tonight's build (2026-12-27): the one button and the log
 
-23. Setup tab → **Apply best Z1E setup** → A, then A again inside 8 seconds. Expect a message
-    with a key count, and "Restart the game to apply it".
+23. Setup tab → **XAX Mode** → A, then A again inside 8 seconds. Expect a message with a key
+    count, "Restart the game to apply it", and the name of the copy it kept of the old
+    `OptiScaler.ini` (`OptiScaler.ini.bak-YYYYMMDD-HHMMSS`). If a game already had OptiScaler
+    before ILION, the Setup tab says so in a row above.
 24. Open the game's `OptiScaler.ini` on the desktop: `Fsr4Model=3`, `Fsr4Preset=2`,
     `InterpolationCount=1`, `DynamicMFG=true`, `FramerateTargetDMFG=60`,
     `FramerateLimit=60` are all there, and the file's comments survived.

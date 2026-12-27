@@ -136,6 +136,19 @@ public sealed class IlionBackend : IDisposable
             ["ini"] = ini is not null,
         };
 
+        // An OptiScaler that is not ILION: worth saying before he presses a button that rewrites it.
+        if (installed is null && detection.Binary is not null)
+        {
+            json["oldOptiscaler"] = new JsonObject
+            {
+                ["binary"] = Path.GetFileName(detection.Binary),
+                ["version"] = detection.Version,
+                ["method"] = detection.Method,
+                ["ambiguous"] = detection.Ambiguous,
+                ["ini"] = detection.IniPath is null ? null : Path.GetFileName(detection.IniPath),
+            };
+        }
+
         json["safety"] = new JsonObject
         {
             ["antiCheat"] = safety.Found,
@@ -381,6 +394,7 @@ public sealed class IlionBackend : IDisposable
                 changed.Add(pair.Key);
         }
 
+        var backup = changed.Count > 0 ? BackupIni(path) : null;
         if (changed.Count > 0) ini.Save(path);
 
         var store = ProfileFiles.Load(SetupEngine.GameId(game));
@@ -425,9 +439,11 @@ public sealed class IlionBackend : IDisposable
             ["fgInput"] = fgInput,
             ["unlocker"] = "The 3X ceiling needs MFG Unlocker; without it OptiScaler stays at 2X.",
             ["extras"] = parts,
+            ["backup"] = backup,
             ["message"] = changed.Count == 0
                 ? "XAX Mode was already on."
-                : $"XAX Mode on ({changed.Count} keys). Restart the game to apply it.",
+                : $"XAX Mode on ({changed.Count} keys). Restart the game to apply it." +
+                  (backup is null ? "" : " Previous OptiScaler.ini kept as " + Path.GetFileName(backup) + "."),
         });
     }
 
@@ -521,6 +537,7 @@ public sealed class IlionBackend : IDisposable
             if (ini.Set(pair.Key.Substring(0, cut), pair.Key.Substring(cut + 1), pair.Value, createIfMissing: true)) changed++;
         }
 
+        if (changed > 0) BackupIni(path);
         if (changed > 0) ini.Save(path);
 
         store.Active = profile.Id;
@@ -561,6 +578,30 @@ public sealed class IlionBackend : IDisposable
         {
             Log.Error("Log bundle failed", ex);
             return Fail("Could not zip the logs: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Copies OptiScaler.ini beside itself before anything writes to it. Editing a file in place
+    /// is the one change the engine's Undo cannot cover, so the copy is what makes it reversible.
+    /// </summary>
+    private static string? BackupIni(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+
+            var backup = path + ".bak-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
+            if (File.Exists(backup)) return backup;
+
+            File.Copy(path, backup);
+            Log.Info("OptiScaler.ini backed up to " + Path.GetFileName(backup));
+            return backup;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Could not back up OptiScaler.ini: " + ex.Message);
+            return null;
         }
     }
 
