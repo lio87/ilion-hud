@@ -66,6 +66,19 @@ public sealed class IlionBackend : IDisposable
         }
 
         var exeDir = running?.ExeDir ?? GuessExeDir(game);
+        if (string.IsNullOrEmpty(exeDir))
+        {
+            json["game"] = new JsonObject
+            {
+                ["name"] = game.Name,
+                ["platform"] = game.Platform,
+                ["running"] = running is not null,
+                ["exeDir"] = null,
+            };
+            json["notes"] = new JsonArray("The game folder could not be found. Start the game once, then press X to refresh.");
+            return json;
+        }
+
         var safety = AntiCheat.Scan(exeDir);
         var ini = IniFile.Load(Path.Combine(exeDir, "OptiScaler.ini"));
         var installed = SetupEngine.InstalledIlion(exeDir);

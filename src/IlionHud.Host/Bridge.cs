@@ -39,7 +39,7 @@ internal sealed class Bridge
         _connection = new AppServiceConnection
         {
             PackageFamilyName = family,
-            ServiceName = Protocol.ServiceName,
+            AppServiceName = Protocol.ServiceName,
         };
 
         var status = await _connection.OpenAsync();
