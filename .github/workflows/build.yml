@@ -195,7 +195,13 @@ jobs:
           # The host binary actually runs from where it was installed. This is the check that was
           # missing when the widget said "The ILION host did not start" on the Ally: the package
           # contained the exe, and nobody had ever started it.
-          $selftest = & $hostExe --selftest
+          # WindowsApps denies access even to this elevated test process, so the packaged Host folder
+          # is copied out first. What this proves is that the packaged binary and its data files are
+          # intact and runnable; the full-trust launcher itself can only be proven on the device.
+          $copy = Join-Path $env:TEMP "xax-host-selftest"
+          Remove-Item $copy -Recurse -Force -ErrorAction SilentlyContinue
+          Copy-Item $hostDir $copy -Recurse
+          $selftest = & (Join-Path $copy "IlionHud.Host.exe") --selftest
           Write-Host "host selftest: $selftest"
           if ($LASTEXITCODE -ne 0) { throw "The host exe failed to run from the package (exit $LASTEXITCODE)" }
           if ($selftest -notmatch '"ok":true') { throw "The host exe ran but did not report ok" }
