@@ -28,9 +28,11 @@ Import-Certificate -FilePath $CerPath -CertStoreLocation "Cert:\LocalMachine\Tru
 
 # The package needs UWP framework packages that a clean Windows may not have. They ship next to
 # this script (the build puts them there), so they are installed first, quietly, when present.
-$deps = @(Get-ChildItem -Path $PSScriptRoot -Filter *.appx -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+$deps = @(Get-ChildItem -Path $PSScriptRoot -Filter *.appx -ErrorAction SilentlyContinue |
+          Where-Object { $_.Name -notmatch 'ARM|arm' } | Select-Object -ExpandProperty FullName)
 if ($deps.Count -eq 0) {
-    $deps = @(Get-ChildItem -Path (Join-Path (Split-Path $PSScriptRoot -Parent) "AppPackages") -Recurse -Filter *.appx -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName)
+    $deps = @(Get-ChildItem -Path (Join-Path (Split-Path $PSScriptRoot -Parent) "AppPackages") -Recurse -Filter *.appx -ErrorAction SilentlyContinue |
+              Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -ExpandProperty FullName)
 }
 
 if ($deps.Count -gt 0) {
