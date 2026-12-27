@@ -145,10 +145,11 @@ jobs:
           $setup = Get-ChildItem -Path out/setup -Filter XaxSetup.exe | Select-Object -First 1
           if (-not $setup) { throw "No setup exe to test" }
           Write-Host "Running $($setup.Name) --quiet"
-          & $setup.FullName --quiet
-          $code = $LASTEXITCODE
-          Write-Host "setup exit code: $code"
-          if ($code -ne 0) { throw "The setup file failed with exit code $code" }
+          # Start-Process -Wait, not the call operator: the setup is a windowed exe, so PowerShell
+          # would not wait for it and $LASTEXITCODE would still hold the previous command's code.
+          $run = Start-Process -FilePath $setup.FullName -ArgumentList "--quiet" -Wait -PassThru
+          Write-Host "setup exit code: $($run.ExitCode)"
+          if ($run.ExitCode -ne 0) { throw "The setup file failed with exit code $($run.ExitCode)" }
 
           # What the package asks for, and what this image actually has.
           $wanted = @("Microsoft.NET.CoreRuntime.2.2", "Microsoft.NET.CoreFramework.Debug.2.2", "Microsoft.VCLibs.140.00")
