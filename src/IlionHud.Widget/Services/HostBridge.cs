@@ -190,17 +190,11 @@ namespace IlionHud.Widget.Services
                     var text = System.IO.File.ReadAllText(answerPath);
                     try { System.IO.File.Delete(answerPath); } catch { }
                     var result = JsonObject.Parse(text);
-                    var ok = result.ContainsKey("ok") && result["ok"].GetBoolean();
-                    if (!ok)
-                    {
-                        var error = result.ContainsKey("error") ? result["error"].GetString() : "The host refused the request.";
-                        throw new InvalidOperationException(error);
-                    }
-                    if (result.ContainsKey("json"))
-                    {
-                        var inner = result["json"].GetString();
-                        if (!string.IsNullOrEmpty(inner)) return JsonObject.Parse(inner);
-                    }
+                    if (!result.Bool("ok", false))
+                        throw new InvalidOperationException(result.Str("error", "The host refused the request."));
+
+                    var inner = result.Str("json", "");
+                    if (!string.IsNullOrEmpty(inner)) return JsonObject.Parse(inner);
                     return new JsonObject();
                 }
 

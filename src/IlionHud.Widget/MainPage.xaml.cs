@@ -210,7 +210,7 @@ namespace IlionHud.Widget
             {
                 var status = await HostBridge.Current.CallAsync(Protocol.CmdStatus, null, 25000);
                 Render(status);
-                if (status.GetNamedObject("game", null) != null) await LoadProfilesAsync();
+                if (status.Obj("game", null) != null) await LoadProfilesAsync();
                 SetStatus("Ready.");
             }
             catch (Exception ex)
@@ -230,7 +230,7 @@ namespace IlionHud.Widget
             ClearAll();
             try { _lastStatusText = status.Stringify(); } catch { _lastStatusText = ""; }
 
-            var game = status.GetNamedObject("game", null);
+            var game = status.Obj("game", null);
             if (game == null)
             {
                 GameName.Text = "No game found";
@@ -242,40 +242,40 @@ namespace IlionHud.Widget
                 return;
             }
 
-            GameName.Text = game.GetNamedString("name", "Game");
+            GameName.Text = game.Str("name", "Game");
 
-            var platform = game.GetNamedString("platform", "");
-            var running = game.GetNamedBoolean("running", false);
+            var platform = game.Str("platform", "");
+            var running = game.Bool("running", false);
             GameMeta.Text = (platform.Length > 0 ? platform : "Game") + (running ? " · running" : " · not running");
 
-            var ilion = status.GetNamedObject("ilion", null);
-            var installed = ilion != null && ilion.GetNamedBoolean("installed", false);
-            var version = ilion == null ? "" : ilion.GetNamedString("version", "");
-            var binary = ilion == null ? "" : ilion.GetNamedString("binary", "");
+            var ilion = status.Obj("ilion", null);
+            var installed = ilion != null && ilion.Bool("installed", false);
+            var version = ilion == null ? "" : ilion.Str("version", "");
+            var binary = ilion == null ? "" : ilion.Str("binary", "");
 
             if (installed)
             {
                 // A version it did not read is not a version: say what is known instead of a gap.
                 var named = version.Length > 0 ? "ILION " + version : "ILION installed, version not recorded";
-                BadgeLine.Text = named + (binary.Length > 0 ? " · " + binary : "") + " · " + status.GetNamedString("gpu", "GPU");
+                BadgeLine.Text = named + (binary.Length > 0 ? " · " + binary : "") + " · " + status.Str("gpu", "GPU");
             }
             else
             {
                 BadgeLine.Text = "ILION is not installed in this game";
             }
 
-            var safety = status.GetNamedObject("safety", null);
-            if (safety != null && safety.GetNamedBoolean("antiCheat", false))
+            var safety = status.Obj("safety", null);
+            if (safety != null && safety.Bool("antiCheat", false))
                 BadgeLine.Text = "Anti-cheat detected · single player only";
 
-            var deck = status.GetNamedObject("deck", null);
+            var deck = status.Obj("deck", null);
             if (deck != null)
             {
-                var rating = deck.GetNamedString("rating", "");
+                var rating = deck.Str("rating", "");
                 if (rating.Length > 0) BadgeLine.Text += " · Deck: " + rating;
             }
 
-            AddSettings(status.GetNamedArray("settings", null));
+            AddSettings(status.Arr("settings", null));
             AddActions();
             AddSetup(status);
             AddUpdate(status);
@@ -294,16 +294,16 @@ namespace IlionHud.Widget
             for (uint i = 0; i < settings.Count; i++)
             {
                 var item = settings.GetObjectAt(i);
-                var id = item.GetNamedString("id", "");
+                var id = item.Str("id", "");
                 if (id.Length == 0) continue;
 
-                var kind = item.GetNamedString("kind", "choice");
+                var kind = item.Str("kind", "choice");
                 var row = new HudRow { RowId = id, Kind = kind };
-                row.SetTitle(item.GetNamedString("label", id));
-                var sub = item.GetNamedString("sub", "");
-                var best = item.GetNamedString("best", "");
+                row.SetTitle(item.Str("label", id));
+                var sub = item.Str("sub", "");
+                var best = item.Str("best", "");
                 row.SetSub(best.Length > 0 ? sub + " · Z1E: " + best : sub);
-                row.SetValue(item.GetNamedString("value", ""));
+                row.SetValue(item.Str("value", ""));
                 row.ShowChevron(kind == "choice" || kind == "number");
                 row.Pressed += OnRowPressed;
                 row.Adjusted += OnRowAdjusted;
@@ -346,7 +346,7 @@ namespace IlionHud.Widget
         /// <summary>The build answering, and the package that carries this screen. Both are read, never assumed.</summary>
         private static string BuildLine(JsonObject status)
         {
-            var host = status.GetNamedNumber("build", 0);
+            var host = status.Num("build", 0);
             var package = "";
             try
             {
@@ -379,14 +379,14 @@ namespace IlionHud.Widget
 
         private void AddOldOptiscaler(JsonObject status)
         {
-            var old = status.GetNamedObject("oldOptiscaler", null);
+            var old = status.Obj("oldOptiscaler", null);
             if (old == null) return;
 
-            var binary = old.GetNamedString("binary", "OptiScaler");
-            var version = old.GetNamedString("version", "");
-            var ini = old.GetNamedString("ini", "");
+            var binary = old.Str("binary", "OptiScaler");
+            var version = old.Str("version", "");
+            var ini = old.Str("ini", "");
 
-            var ilionVersion = old.GetNamedString("ilionVersion", "");
+            var ilionVersion = old.Str("ilionVersion", "");
 
             var text = binary + (version.Length > 0 ? " " + version : "") + " (its own versioning), not ILION.";
             if (ilionVersion.Length > 0)
@@ -403,39 +403,39 @@ namespace IlionHud.Widget
         /// <summary>The restore row stays reachable after ILION is installed, when the row above is gone.</summary>
         private void AddOldBackups(JsonObject status)
         {
-            var backups = status.GetNamedArray("oldBackups", null);
+            var backups = status.Arr("oldBackups", null);
             if (backups == null || backups.Count == 0) return;
 
             var newest = backups.GetObjectAt(0);
             AddAction("act:restoreold", "Put the saved OptiScaler back",
-                newest.GetNamedString("when", "") + " · " + newest.GetNamedNumber("files", 0) + " files saved", PanelSetup);
+                newest.Str("when", "") + " · " + newest.Num("files", 0) + " files saved", PanelSetup);
         }
 
         private void AddFsr4(JsonObject status)
         {
-            var fsr = status.GetNamedObject("fsr4", null);
+            var fsr = status.Obj("fsr4", null);
             if (fsr == null) return;
-            AddInfo("What is loaded", fsr.GetNamedString("text", ""));
+            AddInfo("What is loaded", fsr.Str("text", ""));
         }
 
         private void AddGameNote(JsonObject status)
         {
-            var note = status.GetNamedObject("gameNote", null);
+            var note = status.Obj("gameNote", null);
             if (note == null) return;
 
-            AddInfo("What the OptiScaler wiki lists", note.GetNamedString("text", "") +
-                " (" + note.GetNamedString("source", "") + ", read " + note.GetNamedString("checked", "") + ")");
+            AddInfo("What the OptiScaler wiki lists", note.Str("text", "") +
+                " (" + note.Str("source", "") + ", read " + note.Str("checked", "") + ")");
         }
 
         private void AddCrash(JsonObject status)
         {
-            var crash = status.GetNamedObject("crash", null);
+            var crash = status.Obj("crash", null);
             if (crash == null) return;
 
-            AddInfo("Crash recorded", crash.GetNamedString("summary", "") +
+            AddInfo("Crash recorded", crash.Str("summary", "") +
                 " That is where Windows says the fault was, which is not the same as the cause.");
 
-            var backups = status.GetNamedArray("iniBackups", null);
+            var backups = status.Arr("iniBackups", null);
             if (backups != null && backups.Count > 0)
                 AddAction("act:restoreini", "Put back the settings from before the crash",
                     backups.GetStringAt(0), PanelSetup);
@@ -443,13 +443,13 @@ namespace IlionHud.Widget
 
         private void AddVariants(JsonObject status)
         {
-            var variants = status.GetNamedArray("variants", null);
+            var variants = status.Arr("variants", null);
 
             var names = new List<string>();
             if (variants != null)
                 for (uint i = 0; i < variants.Count; i++)
                 {
-                    var name = variants.GetObjectAt(i).GetNamedString("name", "");
+                    var name = variants.GetObjectAt(i).Str("name", "");
                     if (name.Length > 0) names.Add(name);
                 }
 
@@ -461,7 +461,7 @@ namespace IlionHud.Widget
         /// <summary>Warn only. Names what else on this machine can fight the setup, and says so plainly.</summary>
         private void AddConflicts(JsonObject status)
         {
-            var conflicts = status.GetNamedArray("conflicts", null);
+            var conflicts = status.Arr("conflicts", null);
             if (conflicts == null) return;
 
             if (conflicts.Count == 0)
@@ -476,7 +476,7 @@ namespace IlionHud.Widget
                 // The widget project is C# 7.3, so no pattern syntax here.
                 var entry = item as JsonObject;
                 if (entry == null) continue;
-                lines.Add(entry.GetNamedString("what", "") + ": " + entry.GetNamedString("why", ""));
+                lines.Add(entry.Str("what", "") + ": " + entry.Str("why", ""));
             }
 
             AddInfo("Other things that can fight this", string.Join(" · ", lines) + ". Warn only: nothing here is changed.");
@@ -496,18 +496,18 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdProfiles, null, 15000);
-                var profiles = result.GetNamedArray("profiles", null);
+                var profiles = result.Arr("profiles", null);
                 if (profiles == null) return;
 
                 var insertAt = 1;
                 for (uint i = 0; i < profiles.Count; i++)
                 {
                     var item = profiles.GetObjectAt(i);
-                    var id = item.GetNamedString("id", "");
-                    var name = item.GetNamedString("name", "");
+                    var id = item.Str("id", "");
+                    var name = item.Str("name", "");
                     if (id.Length == 0) continue;
 
-                    var active = item.GetNamedBoolean("active", false);
+                    var active = item.Bool("active", false);
                     var row = new HudRow { RowId = "prof:" + id, Kind = "action" };
                     row.SetTitle(name);
                     row.SetSub(active ? "Active now" : "Press A to apply, restart the game after");
@@ -581,8 +581,8 @@ namespace IlionHud.Widget
             JsonObject meta;
             if (!_meta.TryGetValue(row.RowId, out meta)) return;
 
-            var kind = meta.GetNamedString("kind", "choice");
-            var current = meta.GetNamedString("value", "");
+            var kind = meta.Str("kind", "choice");
+            var current = meta.Str("value", "");
             string next;
 
             if (kind == "number")
@@ -590,16 +590,16 @@ namespace IlionHud.Widget
                 double value;
                 if (!double.TryParse(current, NumberStyles.Float, CultureInfo.InvariantCulture, out value)) value = 0;
 
-                var step = meta.GetNamedNumber("step", 1);
-                var min = meta.GetNamedNumber("min", 0);
-                var max = meta.GetNamedNumber("max", 100);
+                var step = meta.Num("step", 1);
+                var min = meta.Num("min", 0);
+                var max = meta.Num("max", 100);
                 value = Math.Min(max, Math.Max(min, value + delta * step));
                 next = value.ToString("0.###", CultureInfo.InvariantCulture);
             }
             else
             {
                 var options = new List<string>();
-                var array = meta.GetNamedArray("options", null);
+                var array = meta.Arr("options", null);
                 if (array != null)
                     for (uint i = 0; i < array.Count; i++) options.Add(array.GetStringAt(i));
 
@@ -624,8 +624,8 @@ namespace IlionHud.Widget
                 payload.SetNamedValue("value", JsonValue.CreateStringValue(value));
 
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdSetSetting, payload, 15000);
-                var changed = result.GetNamedBoolean("changed", false);
-                var restart = result.GetNamedBoolean("restart", false);
+                var changed = result.Bool("changed", false);
+                var restart = result.Bool("restart", false);
 
                 JsonObject meta;
                 if (_meta.TryGetValue(row.RowId, out meta))
@@ -723,7 +723,7 @@ namespace IlionHud.Widget
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdVerify, null, 120000);
                 ShowVerify(result);
-                SetStatus(result.GetNamedString("summary", "Done."));
+                SetStatus(result.Str("summary", "Done."));
             }
             catch (Exception ex)
             {
@@ -737,17 +737,17 @@ namespace IlionHud.Widget
 
         private void ShowVerify(JsonObject result)
         {
-            var items = result.GetNamedArray("items", null);
+            var items = result.Arr("items", null);
             if (items == null) return;
 
             for (uint i = 0; i < items.Count; i++)
             {
                 var item = items.GetObjectAt(i);
-                var state = item.GetNamedString("state", "Info");
+                var state = item.Str("state", "Info");
 
                 var row = new HudRow { RowId = "v:" + i, Kind = "info" };
-                row.SetTitle(item.GetNamedString("what", ""));
-                row.SetSub(item.GetNamedString("area", "") + " · " + item.GetNamedString("detail", ""));
+                row.SetTitle(item.Str("what", ""));
+                row.SetSub(item.Str("area", "") + " · " + item.Str("detail", ""));
                 row.SetValue(state);
                 row.SetTone(state == "Ok" ? (byte)123 : state == "Warn" ? (byte)232 : (byte)235,
                             state == "Ok" ? (byte)224 : state == "Warn" ? (byte)196 : (byte)96,
@@ -766,7 +766,7 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdInstall, null, 60000);
-                SetStatus(result.GetNamedString("message", "Installing."));
+                SetStatus(result.Str("message", "Installing."));
             }
             catch (Exception ex)
             {
@@ -786,7 +786,7 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdRollback, null, 120000);
-                SetStatus(result.GetNamedString("message", "Done."));
+                SetStatus(result.Str("message", "Done."));
             }
             catch (Exception ex)
             {
@@ -806,16 +806,16 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdApplyBest, null, 600000);
-                var message = result.GetNamedString("message", "Done.");
+                var message = result.Str("message", "Done.");
 
-                var extras = result.GetNamedArray("extras", null);
+                var extras = result.Arr("extras", null);
                 if (extras != null)
                     for (uint i = 0; i < extras.Count; i++)
                     {
                         var line = extras.GetStringAt(i);
                         if (line.Length > 0) message += " " + line;
                     }
-                var missing = result.GetNamedArray("missingDlls", null);
+                var missing = result.Arr("missingDlls", null);
                 if (missing != null && missing.Count > 0)
                 {
                     var names = new List<string>();
@@ -844,7 +844,7 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdSaveProfile, null, 15000);
-                SetStatus(result.GetNamedString("message", "Saved."));
+                SetStatus(result.Str("message", "Saved."));
                 await RefreshAsync();
             }
             catch (Exception ex)
@@ -867,7 +867,7 @@ namespace IlionHud.Widget
                 var payload = new JsonObject();
                 payload.SetNamedValue("id", JsonValue.CreateStringValue(id));
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdApplyProfile, payload, 30000);
-                SetStatus(result.GetNamedString("message", "Applied."));
+                SetStatus(result.Str("message", "Applied."));
                 await RefreshAsync();
             }
             catch (Exception ex)
@@ -888,7 +888,7 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdAddLossy, null, 600000);
-                SetStatus(result.GetNamedString("message", "Installed."));
+                SetStatus(result.Str("message", "Installed."));
                 await RefreshAsync();
             }
             catch (Exception ex)
@@ -912,11 +912,11 @@ namespace IlionHud.Widget
 
                 // What changed in the new build, in the words of whoever built it, so he knows what
                 // to try instead of guessing.
-                var tag = result.GetNamedString("latest", "");
-                var notes = result.GetNamedString("notes", "");
+                var tag = result.Str("latest", "");
+                var notes = result.Str("notes", "");
                 if (!string.IsNullOrWhiteSpace(notes))
                     AddInfo("What changed in " + tag, notes.Trim());
-                SetStatus(result.GetNamedString("message", "Checked."));
+                SetStatus(result.Str("message", "Checked."));
             }
             catch (Exception ex)
             {
@@ -936,7 +936,7 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdUpdateDownload, null, 600000);
-                SetStatus(result.GetNamedString("message", "Downloaded."));
+                SetStatus(result.Str("message", "Downloaded."));
             }
             catch (Exception ex)
             {
@@ -953,7 +953,7 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdUpdateInstall, null, 30000);
-                SetStatus(result.GetNamedString("message", "Installing."));
+                SetStatus(result.Str("message", "Installing."));
             }
             catch (Exception ex)
             {
@@ -969,7 +969,7 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdRestoreIni, null, 30000);
-                SetStatus(result.GetNamedString("message", "Put back."));
+                SetStatus(result.Str("message", "Put back."));
                 await RefreshAsync();
             }
             catch (Exception ex)
@@ -990,7 +990,7 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdBackupOld, null, 120000);
-                SetStatus(result.GetNamedString("message", "Saved."));
+                SetStatus(result.Str("message", "Saved."));
                 await RefreshAsync();
             }
             catch (Exception ex)
@@ -1011,7 +1011,7 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdRestoreOld, null, 120000);
-                SetStatus(result.GetNamedString("message", "Restored."));
+                SetStatus(result.Str("message", "Restored."));
                 await RefreshAsync();
             }
             catch (Exception ex)
@@ -1032,7 +1032,7 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdRestart, null, 60000);
-                SetStatus(result.GetNamedString("message", "Restarted."));
+                SetStatus(result.Str("message", "Restarted."));
             }
             catch (Exception ex)
             {
@@ -1049,7 +1049,7 @@ namespace IlionHud.Widget
             try
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdZipLogs, null, 30000);
-                SetStatus(result.GetNamedString("message", "Log bundle saved."));
+                SetStatus(result.Str("message", "Log bundle saved."));
             }
             catch (Exception ex)
             {
@@ -1072,23 +1072,24 @@ namespace IlionHud.Widget
 
         private void OnNotice(JsonObject notice)
         {
-            var kind = notice.GetNamedString("kind", "");
-            if (kind == "update")
-            {
-                SetStatus(notice.GetNamedString("message", ""));
-                return;
-            }
-
-            if (kind != "install") return;
-
-            var ok = notice.GetNamedBoolean("ok", false);
-            var message = notice.GetNamedString("message", "");
-
+            // The host pushes this from its own thread. Every line of it touches the screen, so all of
+            // it moves to the UI thread, not just the part that used to.
             var dispatcher = Window.Current == null ? null : Window.Current.Dispatcher;
             if (dispatcher == null) return;
 
             var ignored = dispatcher.RunAsync(CoreDispatcherPriority.Normal, () =>
             {
+                var kind = notice.Str("kind", "");
+                if (kind == "update")
+                {
+                    SetStatus(notice.Str("message", ""));
+                    return;
+                }
+
+                if (kind != "install") return;
+
+                var ok = notice.Bool("ok", false);
+                var message = notice.Str("message", "");
                 SetStatus(ok ? message : "Install failed: " + message);
                 if (ok) Fire(RefreshAsync);
             });
@@ -1202,7 +1203,7 @@ namespace IlionHud.Widget
                     payload["name"] = JsonValue.CreateStringValue(name);
                     payload["text"] = JsonValue.CreateStringValue(body);
                     var result = await HostBridge.Current.CallAsync(Protocol.CmdSaveReport, payload, 15000);
-                    SetStatus(result.GetNamedString("message", "Report saved."));
+                    SetStatus(result.Str("message", "Report saved."));
                     return;
                 }
                 catch (Exception ex)

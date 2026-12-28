@@ -92,7 +92,7 @@ public sealed class IlionBackend : IDisposable
                 ["name"] = game.Name,
                 ["platform"] = game.Platform,
                 ["running"] = running is not null,
-                ["exeDir"] = null,
+                ["exeDir"] = "",
             };
             json["notes"] = new JsonArray("The game folder could not be found. Start the game once, then press X to refresh.");
             return json;
@@ -135,8 +135,9 @@ public sealed class IlionBackend : IDisposable
         json["ilion"] = new JsonObject
         {
             ["installed"] = installed is not null,
-            ["version"] = installed,
-            ["binary"] = detection.Binary is null ? null : Path.GetFileName(detection.Binary),
+            // Never null: the widget reads this as a string, and a null there cost him every tab.
+            ["version"] = installed ?? "",
+            ["binary"] = detection.Binary is null ? "" : Path.GetFileName(detection.Binary),
             ["ambiguous"] = detection.Ambiguous,
             ["ini"] = ini is not null,
         };
@@ -150,7 +151,7 @@ public sealed class IlionBackend : IDisposable
                 ["version"] = detection.Version,
                 ["method"] = detection.Method,
                 ["ambiguous"] = detection.Ambiguous,
-                ["ini"] = detection.IniPath is null ? null : Path.GetFileName(detection.IniPath),
+                ["ini"] = detection.IniPath is null ? "" : Path.GetFileName(detection.IniPath),
                 ["ilionVersion"] = _engine.Base.Engine.Version,
             };
         }
