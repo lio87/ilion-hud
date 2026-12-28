@@ -164,6 +164,30 @@ internal sealed class Bridge
         var folder = Path.Combine(shared, "bridge");
         Directory.CreateDirectory(folder);
         File.WriteAllText(Path.Combine(shared, "host.ready"), DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " pid " + Environment.ProcessId);
+
+        // The widget reads this to tell "the command is slow" (a download can take minutes) from
+        // "the host died and this request will never be answered". A thread of its own, because the
+        // loop below blocks for the length of a command.
+        var alive = Path.Combine(shared, "host.alive");
+        var beating = true;
+        var beat = new Thread(() =>
+        {
+            while (beating)
+            {
+                try
+                {
+                    File.WriteAllText(alive, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " pid " + Environment.ProcessId);
+                }
+                catch
+                {
+                    // The heartbeat is a courtesy, never a reason to fail.
+                }
+                Thread.Sleep(2000);
+            }
+        })
+        { IsBackground = true, Name = "heartbeat" };
+        beat.Start();
+
         Log.Info("Folder bridge ready at " + folder);
 
         while (!token.IsCancellationRequested)
@@ -197,6 +221,8 @@ internal sealed class Bridge
             await Task.Delay(200, token);
         }
 
+        beating = false;
+        try { File.Delete(alive); } catch { }
         return 0;
     }
 

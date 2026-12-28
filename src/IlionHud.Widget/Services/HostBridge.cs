@@ -62,16 +62,17 @@ namespace IlionHud.Widget.Services
             var connection = _folderBridge ? null : await EnsureAsync(20000);
             if (connection == null)
             {
-                // The host is running but the app service will not open: same commands, carried by
-                // files in the folder both sides own.
+                // The host is up (it wrote its start marker) but the app service will not open:
+                // same commands, carried by files in the folder both sides own. If the host never
+                // started at all, say so now instead of letting the call sit until it times out.
+                if (StartedMarker().Length == 0)
+                    throw new InvalidOperationException(LastStartError.Length > 0
+                        ? "The ILION host did not start: " + LastStartError
+                        : "The ILION host did not start (no start marker in the package folder).");
+
                 _folderBridge = true;
                 return await CallOverFilesAsync(command, payload, timeoutMs);
             }
-
-            if (connection == null)
-                throw new InvalidOperationException(LastStartError.Length > 0
-                    ? "The ILION host did not start: " + LastStartError
-                    : "The ILION host did not start.");
 
             var message = new ValueSet();
             message[Protocol.KeyCommand] = command;
@@ -149,7 +150,7 @@ namespace IlionHud.Widget.Services
             }
 
             _waiting = null;
-            if (finished != waiting.Task)
+            if (!waiting.Task.IsCompleted)
             {
                 if (LastStartError.Length == 0)
                 {
@@ -181,6 +182,7 @@ namespace IlionHud.Widget.Services
 
             var answerPath = System.IO.Path.Combine(folder, "res-" + id + ".json");
             var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+            var began = DateTime.UtcNow;
             while (DateTime.UtcNow < deadline)
             {
                 if (System.IO.File.Exists(answerPath))
@@ -201,10 +203,45 @@ namespace IlionHud.Widget.Services
                     }
                     return new JsonObject();
                 }
+
+                // A host that died leaves the request unanswered. Its heartbeat is what tells that
+                // apart from a command that is simply slow (a download can take minutes), so the
+                // screen says the host stopped instead of spinning until the timeout.
+                var age = HeartbeatAge();
+                if (age.HasValue && age.Value > TimeSpan.FromSeconds(20))
+                    throw new InvalidOperationException("The ILION host stopped answering (last heartbeat " +
+                        age.Value.TotalSeconds.ToString("0") + "s ago). Reopen the widget to start it again.");
+                if (!age.HasValue && DateTime.UtcNow - began > TimeSpan.FromSeconds(30))
+                    throw new InvalidOperationException("The ILION host is not running (nothing in the package folder). Reopen the widget to start it again.");
+
                 await Task.Delay(200);
             }
 
             throw new TimeoutException("The ILION host did not answer in time.");
+        }
+
+        /// <summary>How long ago the host last wrote its heartbeat, or null when it never has.</summary>
+        private static TimeSpan? HeartbeatAge()
+        {
+            try
+            {
+                var path = System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "host.alive");
+                if (!System.IO.File.Exists(path)) return null;
+                var text = System.IO.File.ReadAllText(path).Trim();
+                if (text.Length < 19) return null;
+                DateTime stamp;
+                if (!DateTime.TryParseExact(text.Substring(0, 23),
+                        new[] { "yyyy-MM-dd HH:mm:ss.fff", "yyyy-MM-dd HH:mm:ss" },
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None, out stamp))
+                    return null;
+                var age = DateTime.Now - stamp;
+                return age < TimeSpan.Zero ? TimeSpan.Zero : age;
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         /// <summary>What the host wrote into the package folder when it started, if it did.</summary>

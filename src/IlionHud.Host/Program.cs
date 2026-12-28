@@ -26,6 +26,9 @@ internal static class Program
             if (shared is not null)
                 File.WriteAllText(Path.Combine(shared, "host.started"),
                     DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " pid " + Environment.ProcessId);
+                // A stale heartbeat from a host that died must not outlive this start.
+                File.WriteAllText(Path.Combine(shared, "host.alive"),
+                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff") + " pid " + Environment.ProcessId);
         }
         catch
         {
