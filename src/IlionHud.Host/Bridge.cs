@@ -55,8 +55,11 @@ internal sealed class Bridge
 
         if (status != AppServiceConnectionStatus.Success)
         {
-            Log.Error($"AppService open failed after 6 attempts: {status}");
-            return 2;
+            // The launcher works and this process runs; only the app service refuses. A folder both
+            // sides can already read and write is enough to carry the same commands, so the widget
+            // is not left with empty tabs over a handshake Windows will not complete.
+            Log.Error($"AppService open failed after 6 attempts: {status}. Falling back to the folder bridge.");
+            return await RunFolderBridgeAsync(token);
         }
 
         _connection.RequestReceived += OnRequestReceived;
@@ -142,6 +145,59 @@ internal sealed class Bridge
                 deferral.Complete();
             }
         });
+    }
+
+    /// <summary>
+    /// Commands over files in the folder the widget and this process both own: the widget writes
+    /// req-&lt;id&gt;.json, this answers res-&lt;id&gt;.json, and both sides poll. Slower than the app
+    /// service and far more reliable, because it needs nothing from Windows but the file system.
+    /// </summary>
+    private async Task<int> RunFolderBridgeAsync(CancellationToken token)
+    {
+        var shared = Log.SharedFolder();
+        if (shared is null)
+        {
+            Log.Error("No package folder to bridge through.");
+            return 2;
+        }
+
+        var folder = Path.Combine(shared, "bridge");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(shared, "host.ready"), DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " pid " + Environment.ProcessId);
+        Log.Info("Folder bridge ready at " + folder);
+
+        while (!token.IsCancellationRequested)
+        {
+            try
+            {
+                foreach (var request in Directory.GetFiles(folder, "req-*.json"))
+                {
+                    var name = Path.GetFileNameWithoutExtension(request);
+                    var id = name.Substring(4);
+                    JsonObject answer;
+                    try
+                    {
+                        var body = JsonNode.Parse(File.ReadAllText(request)) as JsonObject;
+                        answer = Dispatch(body?["cmd"]?.GetValue<string>(), body?["json"]?.GetValue<string>());
+                    }
+                    catch (Exception ex)
+                    {
+                        answer = new JsonObject { ["ok"] = false, ["error"] = "Bad request: " + ex.Message };
+                    }
+
+                    File.WriteAllText(Path.Combine(folder, "res-" + id + ".json"), answer.ToJsonString());
+                    try { File.Delete(request); } catch { }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Folder bridge: " + ex.Message);
+            }
+
+            await Task.Delay(200, token);
+        }
+
+        return 0;
     }
 
     private JsonObject Dispatch(string? command, string? payload)

@@ -51,13 +51,23 @@ namespace IlionHud.Widget.Services
             _connection = null;
         }
 
+        private bool _folderBridge;
+
         public async Task<JsonObject> CallAsync(string command, JsonObject payload, int timeoutMs)
         {
             // The first start of the host on a handheld is slow: a self-contained .NET app of about
             // 160 MB coming off the package folder, with antivirus reading every file. Twenty-five
             // seconds was not enough to tell "slow" from "broken", so the wait is a minute and a half
             // and the widget says it is still working.
-            var connection = await EnsureAsync(90000);
+            var connection = _folderBridge ? null : await EnsureAsync(20000);
+            if (connection == null)
+            {
+                // The host is running but the app service will not open: same commands, carried by
+                // files in the folder both sides own.
+                _folderBridge = true;
+                return await CallOverFilesAsync(command, payload, timeoutMs);
+            }
+
             if (connection == null)
                 throw new InvalidOperationException(LastStartError.Length > 0
                     ? "The ILION host did not start: " + LastStartError
@@ -140,6 +150,49 @@ namespace IlionHud.Widget.Services
             }
             LastStartError = "";
             return waiting.Task.Result;
+        }
+
+        /// <summary>
+        /// One command over files: write req-&lt;id&gt;.json, wait for res-&lt;id&gt;.json. The host
+        /// polls the same folder, so this works with nothing from Windows but the file system.
+        /// </summary>
+        private async Task<JsonObject> CallOverFilesAsync(string command, JsonObject payload, int timeoutMs)
+        {
+            var folder = System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "bridge");
+            System.IO.Directory.CreateDirectory(folder);
+
+            var id = Guid.NewGuid().ToString("N");
+            var request = new JsonObject();
+            request["cmd"] = JsonValue.CreateStringValue(command);
+            request["json"] = JsonValue.CreateStringValue(payload == null ? "" : payload.Stringify());
+            System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "req-" + id + ".json"), request.Stringify());
+
+            var answerPath = System.IO.Path.Combine(folder, "res-" + id + ".json");
+            var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+            while (DateTime.UtcNow < deadline)
+            {
+                if (System.IO.File.Exists(answerPath))
+                {
+                    var text = System.IO.File.ReadAllText(answerPath);
+                    try { System.IO.File.Delete(answerPath); } catch { }
+                    var result = JsonObject.Parse(text);
+                    var ok = result.ContainsKey("ok") && result["ok"].GetBoolean();
+                    if (!ok)
+                    {
+                        var error = result.ContainsKey("error") ? result["error"].GetString() : "The host refused the request.";
+                        throw new InvalidOperationException(error);
+                    }
+                    if (result.ContainsKey("json"))
+                    {
+                        var inner = result["json"].GetString();
+                        if (!string.IsNullOrEmpty(inner)) return JsonObject.Parse(inner);
+                    }
+                    return new JsonObject();
+                }
+                await Task.Delay(200);
+            }
+
+            throw new TimeoutException("The ILION host did not answer in time.");
         }
 
         /// <summary>What the host wrote into the package folder when it started, if it did.</summary>
