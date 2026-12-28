@@ -17,6 +17,9 @@ namespace IlionHud.Widget.Controls
         private static readonly Brush FocusBorder = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 123, 224, 123));
         private static readonly Brush NormalFill = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 20, 24, 26));
         private static readonly Brush FocusFill = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 26, 34, 28));
+        private static readonly Brush ChipFill = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 27, 34, 36));
+        private static readonly Brush ChipBorder = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 42, 52, 56));
+        private static readonly Brush TransparentFill = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
 
         public HudRow()
         {
@@ -48,6 +51,12 @@ namespace IlionHud.Widget.Controls
         {
             ValueText.Text = value ?? "";
             ValueText.Visibility = string.IsNullOrEmpty(value) ? Visibility.Collapsed : Visibility.Visible;
+
+            // One character is a key hint, so it gets the chip; anything longer is a value.
+            var isKey = !string.IsNullOrEmpty(value) && value.Length == 1;
+            ValueChip.Padding = isKey ? new Thickness(6, 1, 6, 1) : new Thickness(0);
+            ValueChip.Background = isKey ? ChipFill : TransparentFill;
+            ValueChip.BorderBrush = isKey ? ChipBorder : TransparentFill;
         }
 
         public void SetTone(byte r, byte g, byte b)

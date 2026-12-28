@@ -33,10 +33,20 @@
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                <TextBlock x:Name="ValueText"
-                           FontSize="13"
-                           Foreground="{StaticResource HudAccentBrush}"
-                           VerticalAlignment="Center" />
+                <!-- A key hint ("A", "X") sits in a chip, the way the design draws it; a setting's
+                     value stays plain text so the two never read as the same thing. -->
+                <Border x:Name="ValueChip"
+                        Background="Transparent"
+                        BorderBrush="Transparent"
+                        BorderThickness="1"
+                        CornerRadius="4"
+                        Padding="0"
+                        VerticalAlignment="Center">
+                    <TextBlock x:Name="ValueText"
+                               FontSize="13"
+                               Foreground="{StaticResource HudAccentBrush}"
+                               VerticalAlignment="Center" />
+                </Border>
                 <TextBlock x:Name="Chevron"
                            Text="&#xE76C;"
                            FontFamily="Segoe MDL2 Assets"
