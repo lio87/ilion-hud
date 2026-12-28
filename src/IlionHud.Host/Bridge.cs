@@ -283,6 +283,9 @@ internal sealed class Bridge
             case Protocol.CmdRollback:
                 return _backend.Rollback();
 
+            case Protocol.CmdUninstall:
+                return _backend.Uninstall();
+
             case Protocol.CmdSetSetting:
             {
                 var id = args?["id"]?.GetValue<string>();

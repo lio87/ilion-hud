@@ -530,6 +530,7 @@ namespace IlionHud.Widget
             AddAction("act:verify", "Verify & repair", "Compare every file with the ILION base", PanelVerify);
             AddAction("act:install", "Install ILION", "Engine and base, verified by SHA-256", PanelVerify);
             AddAction("act:rollback", "Undo last change", "Put back what ILION Setup replaced", PanelVerify);
+            AddAction("act:uninstall", "Remove ILION from this game", "Undoes every change ILION Setup recorded here, newest first. Anything it cannot prove it wrote is left alone", PanelVerify);
             AddAction("act:log", "Open log folder", "What the host did, newest first", PanelVerify);
             AddAction("act:refresh", "Refresh", "Read the game again", PanelVerify);
         }
@@ -652,6 +653,9 @@ namespace IlionHud.Widget
                 case "rollback":
                     Confirm("rollback", RollbackAsync);
                     break;
+                case "uninstall":
+                    Confirm("remove ILION from this game", UninstallAsync);
+                    break;
                 case "log":
                     Fire(OpenLogsAsync);
                     break;
@@ -767,6 +771,26 @@ namespace IlionHud.Widget
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdInstall, null, 60000);
                 SetStatus(result.Str("message", "Installing."));
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task UninstallAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Removing ILION from this game");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdUninstall, null, 300000);
+                SetStatus(result.GetNamedString("message", "Done."));
             }
             catch (Exception ex)
             {
