@@ -334,9 +334,15 @@ mod tests {
 
     #[test]
     fn answers_ping_with_the_contract_version() {
+        // The answer carries the payload as an escaped string, so read it the way the widget does.
         let answer = dispatch("ping", "");
-        assert!(answer.contains("\"ok\":true"));
-        assert!(answer.contains(&format!("\"version\":{}", PROTOCOL_VERSION)));
+        let fields = parse_object(&answer).expect("the answer is a JSON object");
+        assert_eq!(fields.get("ok").map(String::as_str), Some("true"));
+        let payload = fields.get("json").cloned().unwrap_or_default();
+        assert!(
+            payload.contains(&format!("\"version\":{}", PROTOCOL_VERSION)),
+            "payload: {payload}"
+        );
     }
 
     #[test]
