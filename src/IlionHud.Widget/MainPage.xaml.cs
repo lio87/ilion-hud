@@ -1128,8 +1128,35 @@ namespace IlionHud.Widget
         }
 
         /// <summary>
-        /// One file with everything needed to fix a bug: versions, both logs, the launcher error and
-        /// the last status the widget drew. The host writes it to the Desktop when it is alive; when
+        /// What is sitting in the folder the widget and the host share: a request with no answer means
+        /// the host never read it, and an answer with no request means the host read it too late.
+        /// </summary>
+        private static string BridgeListing()
+        {
+            try
+            {
+                var folder = System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, "bridge");
+                if (!System.IO.Directory.Exists(folder)) return "(no bridge folder)";
+
+                var lines = new System.Text.StringBuilder();
+                foreach (var path in System.IO.Directory.GetFiles(folder))
+                {
+                    var info = new System.IO.FileInfo(path);
+                    lines.AppendLine(info.Name + " " + info.Length + " bytes " + info.LastWriteTime.ToString("HH:mm:ss.fff"));
+                }
+
+                var listing = lines.ToString();
+                return listing.Length == 0 ? "(empty)" : listing;
+            }
+            catch (Exception ex)
+            {
+                return "(could not list: " + ex.Message + ")";
+            }
+        }
+
+        /// <summary>
+        /// One file with everything needed to fix a bug: versions, both logs, the launcher error, the
+        /// host markers, the bridge folder and the last status the widget drew. The host writes it to the Desktop when it is alive; when
         /// it is not, the widget writes it into its own folder and says where, because a report that
         /// needs the broken part to work is no report at all.
         /// </summary>
@@ -1151,6 +1178,12 @@ namespace IlionHud.Widget
             text.AppendLine(ReadLocal("host.log"));
             text.AppendLine("--- host started ---");
             text.AppendLine(ReadLocal("host.started"));
+            text.AppendLine("--- host ready ---");
+            text.AppendLine(ReadLocal("host.ready"));
+            text.AppendLine("--- host heartbeat ---");
+            text.AppendLine(ReadLocal("host.alive"));
+            text.AppendLine("--- bridge folder ---");
+            text.AppendLine(BridgeListing());
             text.AppendLine("--- launcher ---");
             text.AppendLine(HostBridge.Current.LastStartError);
             text.AppendLine("--- last screen ---");
