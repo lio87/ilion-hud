@@ -1,0 +1,38 @@
+name: rust-host
+
+# The port lives on its own branch and proves itself there. Nothing here publishes a release or
+# touches main; a green run means the crate builds and answers the protocol.
+on:
+  workflow_dispatch:
+  push:
+    branches: [rust-host]
+
+jobs:
+  crate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unit tests
+        working-directory: src/host-rs
+        run: cargo test --release --verbose
+
+      - name: Build
+        working-directory: src/host-rs
+        run: cargo build --release
+
+      - name: Selftest (parses a request and serves one through a temp folder)
+        working-directory: src/host-rs
+        run: ./target/release/ilionhud-host --selftest
+
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Rust host slice"
+            echo ""
+            echo "- cargo test: $( [ "${{ job.status }}" = success ] && echo green || echo red )"
+            echo "- The widget cannot tell which language answered: same request files, same answers."
+            echo "- Nothing here ships until it reaches parity with the C# host and passes on the Ally."
+          } >> "$GITHUB_STEP_SUMMARY"
