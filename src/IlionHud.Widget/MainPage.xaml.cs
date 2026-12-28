@@ -216,6 +216,10 @@ namespace IlionHud.Widget
             catch (Exception ex)
             {
                 SetStatus(ex.Message);
+
+                // The header's default says the host is starting. After a failure that is a lie the
+                // screen keeps telling, so it says what actually happened.
+                BadgeLine.Text = "Could not read the ILION host's answer";
             }
             finally
             {
