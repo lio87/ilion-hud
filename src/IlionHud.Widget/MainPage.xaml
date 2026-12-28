@@ -47,9 +47,11 @@
                                     <VisualState x:Name="Unfocused" />
                                 </VisualStateGroup>
                             </VisualStateManager.VisualStateGroups>
+                            <!-- Bound, so the code behind can put the open tab on the pill without
+                                 depending on a visual state firing. -->
                             <Border x:Name="Pill"
-                                    Background="Transparent"
-                                    BorderBrush="Transparent"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="1"
                                     CornerRadius="4"
                                     Padding="9,3"
@@ -99,7 +101,7 @@
         </Border>
 
         <!-- tabs: one page per job, switched with LT / RT because Game Bar keeps LB / RB -->
-        <Pivot x:Name="Tabs" Grid.Row="1" FontSize="10" Margin="0,0,0,0">
+        <Pivot x:Name="Tabs" Grid.Row="1" FontSize="10" Margin="0,0,0,0" SelectionChanged="OnTabChanged">
             <Pivot.HeaderTemplate>
                 <DataTemplate>
                     <TextBlock Text="{Binding}" FontSize="11" Margin="0" />

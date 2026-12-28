@@ -12,6 +12,7 @@ using Windows.UI.Core;
 using Windows.UI.Xaml;
 using Windows.UI.Xaml.Controls;
 using Windows.UI.Xaml.Input;
+using Windows.UI.Xaml.Media;
 
 namespace IlionHud.Widget
 {
@@ -45,6 +46,7 @@ namespace IlionHud.Widget
             var core = Window.Current == null ? null : Window.Current.CoreWindow;
             if (core != null) core.KeyDown += OnKeyDown;
             HostBridge.Current.Notice += OnNotice;
+            StyleTabs();
             Fire(RefreshAsync);
         }
 
@@ -140,6 +142,45 @@ namespace IlionHud.Widget
             }
 
             row.Press();
+        }
+
+        /// <summary>
+        /// Puts the open tab on a filled pill and leaves the rest as plain muted labels, which is how
+        /// the design draws the strip. Done here rather than left to a visual state, because a state
+        /// that never fires would leave the strip looking like the system's, silently.
+        /// </summary>
+        private void OnTabChanged(object sender, SelectionChangedEventArgs e)
+        {
+            StyleTabs();
+        }
+
+        private void StyleTabs()
+        {
+            var items = new List<PivotHeaderItem>();
+            CollectPivotHeaders(Tabs, items);
+            if (items.Count == 0) return;
+
+            var selected = Tabs.SelectedIndex;
+            for (var i = 0; i < items.Count; i++)
+            {
+                var isOpen = i == selected;
+                items[i].Background = isOpen ? (Brush)Application.Current.Resources["HudSurfaceBrush"] : null;
+                items[i].BorderBrush = isOpen ? (Brush)Application.Current.Resources["HudLineBrush"] : null;
+                items[i].Foreground = (Brush)Application.Current.Resources[isOpen ? "HudTextBrush" : "HudMutedBrush"];
+            }
+        }
+
+        private static void CollectPivotHeaders(DependencyObject root, List<PivotHeaderItem> into)
+        {
+            if (root == null) return;
+            var count = VisualTreeHelper.GetChildrenCount(root);
+            for (var i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(root, i);
+                var header = child as PivotHeaderItem;
+                if (header != null) { into.Add(header); continue; }
+                CollectPivotHeaders(child, into);
+            }
         }
 
         private void ShiftTab(int delta)
