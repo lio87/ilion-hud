@@ -780,6 +780,23 @@ public sealed class IlionBackend : IDisposable
         // The engine's own reader: ILION\FSR_Versions\<name>\amd_fidelityfx_upscaler_dx12.dll
         var target = Path.Combine(exeDir, "ILION", "FSR_Versions", BestZ1E.LossyVariant);
         var temp = Path.Combine(Path.GetTempPath(), "ilion-hud-fsr4l-lossy.zip");
+        var dll = Path.Combine(target, "amd_fidelityfx_upscaler_dx12.dll");
+
+        // XAX Mode asks for this every time it runs, and the download is 105 MB on a handheld. When
+        // the copy already there is the author's, by hash, there is nothing to fetch.
+        if (File.Exists(dll))
+        {
+            string present;
+            using (var stream = File.OpenRead(dll)) present = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+            if (present.Equals(LossyDllSha, StringComparison.OrdinalIgnoreCase))
+                return Ok(new JsonObject
+                {
+                    ["path"] = target,
+                    ["sha256"] = present,
+                    ["skipped"] = true,
+                    ["message"] = "FSR 4 Lite Lossy is already in this game and matches the author's SHA-256, so the download was skipped.",
+                });
+        }
 
         try
         {
@@ -813,7 +830,6 @@ public sealed class IlionBackend : IDisposable
                 }
             }
 
-            var dll = Path.Combine(target, "amd_fidelityfx_upscaler_dx12.dll");
             if (!File.Exists(dll)) return Fail("The archive did not contain the FSR dll. Nothing was written.");
 
             string dllHash;

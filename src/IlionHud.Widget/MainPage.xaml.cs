@@ -255,7 +255,9 @@ namespace IlionHud.Widget
 
             if (installed)
             {
-                BadgeLine.Text = "ILION " + version + (binary.Length > 0 ? " · " + binary : "") + " · " + status.GetNamedString("gpu", "GPU");
+                // A version it did not read is not a version: say what is known instead of a gap.
+                var named = version.Length > 0 ? "ILION " + version : "ILION installed, version not recorded";
+                BadgeLine.Text = named + (binary.Length > 0 ? " · " + binary : "") + " · " + status.GetNamedString("gpu", "GPU");
             }
             else
             {
