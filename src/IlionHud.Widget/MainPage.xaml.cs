@@ -238,7 +238,7 @@ namespace IlionHud.Widget
                 BadgeLine.Text = "Your libraries were scanned; nothing is running.";
                 AddActions();
                 AddSetup(status);
-                AddUpdate();
+                AddUpdate(status);
                 return;
             }
 
@@ -276,7 +276,7 @@ namespace IlionHud.Widget
             AddSettings(status.GetNamedArray("settings", null));
             AddActions();
             AddSetup(status);
-            AddUpdate();
+            AddUpdate(status);
             AddVariants(status);
             AddOldOptiscaler(status);
             AddOldBackups(status);
@@ -332,12 +332,33 @@ namespace IlionHud.Widget
             }
         }
 
-        private void AddUpdate()
+        private void AddUpdate(JsonObject status)
         {
+            AddInfo("Build", BuildLine(status));
             AddAction("act:updatecheck", "Check for updates", "Asks GitHub for the newest build of this repository", PanelUpdate);
             AddAction("act:report", "Report a problem", "Packs the logs, the errors and the last screen into one file on your Desktop, ready to send", PanelUpdate);
             AddAction("act:updatedownload", "Download the newest build", "Package and the Windows pieces it needs", PanelUpdate);
             AddAction("act:updateinstall", "Install update", "The widget closes, Windows installs, then open Game Bar again", PanelUpdate);
+        }
+
+        /// <summary>The build answering, and the package that carries this screen. Both are read, never assumed.</summary>
+        private static string BuildLine(JsonObject status)
+        {
+            var host = status.GetNamedNumber("build", 0);
+            var package = "";
+            try
+            {
+                var version = Windows.ApplicationModel.Package.Current.Id.Version;
+                package = version.Major + "." + version.Minor + "." + version.Build + "." + version.Revision;
+            }
+            catch
+            {
+                package = "";
+            }
+
+            var line = host > 0 ? "build " + (int)host : "build unknown";
+            if (package.Length > 0) line += " · package " + package;
+            return line;
         }
 
         private void AddSetup(JsonObject status)

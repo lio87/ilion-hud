@@ -70,6 +70,8 @@ public sealed class IlionBackend : IDisposable
         var json = new JsonObject
         {
             ["host"] = "0.1.0",
+            // Which build is answering, so "which build do you have?" is a question the screen answers.
+            ["build"] = Updater.LocalBuild,
             ["catalog"] = CatalogOrigin,
             ["gpu"] = _gpu?.Nombre ?? _gpu?.Id ?? "unknown",
             ["libraryIssues"] = ToArray(scan.Issues),
