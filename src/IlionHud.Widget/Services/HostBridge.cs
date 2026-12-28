@@ -135,7 +135,19 @@ namespace IlionHud.Widget.Services
                 }
             }
 
-            var finished = await Task.WhenAny(waiting.Task, Task.Delay(timeoutMs));
+            // Wait for the app service, but do not sit on it: as soon as the host writes its start
+            // marker, give the handshake a couple of seconds and then move to the folder bridge.
+            var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+            while (DateTime.UtcNow < deadline && !waiting.Task.IsCompleted)
+            {
+                if (StartedMarker().Length > 0)
+                {
+                    await Task.Delay(2500);
+                    break;
+                }
+                await Task.Delay(250);
+            }
+
             _waiting = null;
             if (finished != waiting.Task)
             {
