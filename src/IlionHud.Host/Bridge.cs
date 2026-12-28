@@ -199,14 +199,32 @@ internal sealed class Bridge
                     var name = Path.GetFileNameWithoutExtension(request);
                     var id = name.Substring(4);
                     JsonObject answer;
+                    string? command = null;
+                    string? payload = null;
                     try
                     {
                         var body = JsonNode.Parse(File.ReadAllText(request)) as JsonObject;
-                        answer = Dispatch(body?["cmd"]?.GetValue<string>(), body?["json"]?.GetValue<string>());
+                        command = body?["cmd"]?.GetValue<string>();
+                        payload = body?["json"]?.GetValue<string>();
                     }
                     catch (Exception ex)
                     {
                         answer = new JsonObject { ["ok"] = false, ["error"] = "Bad request: " + ex.Message };
+                        File.WriteAllText(Path.Combine(folder, "res-" + id + ".json"), answer.ToJsonString());
+                        try { File.Delete(request); } catch { }
+                        continue;
+                    }
+
+                    // A command that throws answers with its own words, the same as the app service
+                    // does; "Bad request" is only for a request this process could not read.
+                    try
+                    {
+                        answer = Dispatch(command, payload);
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Error("Command failed over the folder bridge: " + command, ex);
+                        answer = new JsonObject { ["ok"] = false, ["error"] = ex.Message };
                     }
 
                     File.WriteAllText(Path.Combine(folder, "res-" + id + ".json"), answer.ToJsonString());
