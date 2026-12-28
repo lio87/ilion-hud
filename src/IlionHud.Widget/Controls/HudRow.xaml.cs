@@ -20,6 +20,10 @@ namespace IlionHud.Widget.Controls
         private static readonly Brush ChipFill = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 27, 34, 36));
         private static readonly Brush ChipBorder = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 42, 52, 56));
         private static readonly Brush TransparentFill = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
+        private static readonly Brush ChipBorderOn = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 47, 95, 47));
+
+        /// <summary>True when the row is what the game is using now, which the design draws with a green edge.</summary>
+        private bool _active;
 
         public HudRow()
         {
@@ -52,11 +56,12 @@ namespace IlionHud.Widget.Controls
             ValueText.Text = value ?? "";
             ValueText.Visibility = string.IsNullOrEmpty(value) ? Visibility.Collapsed : Visibility.Visible;
 
-            // One character is a key hint, so it gets the chip; anything longer is a value.
-            var isKey = !string.IsNullOrEmpty(value) && value.Length == 1;
-            ValueChip.Padding = isKey ? new Thickness(6, 1, 6, 1) : new Thickness(0);
-            ValueChip.Background = isKey ? ChipFill : TransparentFill;
-            ValueChip.BorderBrush = isKey ? ChipBorder : TransparentFill;
+            // One character is a key hint and "ON" is a state, so both get the chip; a setting's
+            // value stays plain text.
+            var chip = !string.IsNullOrEmpty(value) && (value.Length == 1 || value == "ON");
+            ValueChip.Padding = chip ? new Thickness(6, 1, 6, 1) : new Thickness(0);
+            ValueChip.Background = chip ? ChipFill : TransparentFill;
+            ValueChip.BorderBrush = chip ? (value == "ON" ? ChipBorderOn : ChipBorder) : TransparentFill;
         }
 
         public void SetTone(byte r, byte g, byte b)
@@ -84,6 +89,20 @@ namespace IlionHud.Widget.Controls
             if (handler != null) handler(this, delta);
         }
 
+        /// <summary>Marks the row as the one in use: a green edge, kept even when the focus moves away.</summary>
+        public void SetActive(bool active)
+        {
+            _active = active;
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            var focused = FocusState != FocusState.Unfocused;
+            Root.BorderBrush = (focused || _active) ? FocusBorder : NormalBorder;
+            Root.Background = focused ? FocusFill : NormalFill;
+        }
+
         private void OnGotFocus(object sender, RoutedEventArgs e)
         {
             Root.BorderBrush = FocusBorder;
@@ -92,7 +111,8 @@ namespace IlionHud.Widget.Controls
 
         private void OnLostFocus(object sender, RoutedEventArgs e)
         {
-            Root.BorderBrush = NormalBorder;
+            // A row that is in use keeps its green edge after the focus moves on.
+            Root.BorderBrush = _active ? FocusBorder : NormalBorder;
             Root.Background = NormalFill;
         }
 

@@ -516,6 +516,7 @@ namespace IlionHud.Widget
                     row.SetTitle(name);
                     row.SetSub(active ? "Active now" : "Press A to apply, restart the game after");
                     row.SetValue(active ? "ON" : "A");
+                    row.SetActive(active);
                     row.Pressed += OnRowPressed;
 
                     _profileNames[id] = name;
