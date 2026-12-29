@@ -283,9 +283,13 @@ namespace IlionHud.Widget
                 GameName.Text = "No game found";
                 GameMeta.Text = "Start a game, then reopen this widget";
                 BadgeLine.Text = "Your libraries were scanned; nothing is running.";
-                AddActions();
-                AddSetup(status);
-                AddUpdate(status);
+                FactsLine.Visibility = Visibility.Collapsed;
+                AddSection(PanelUpscale, "Nothing to configure yet");
+                AddPanelInfo(PanelUpscale, "Start the game, then reopen this widget",
+                    "This screen configures the game that is running. If one is running now, press X to read it again.");
+                Guard(PanelSetup, "the actions", AddActions);
+                Guard(PanelSetup, "the setup rows", () => AddSetup(status));
+                Guard(PanelUpdate, "the update rows", () => AddUpdate(status));
                 return;
             }
 
@@ -322,17 +326,134 @@ namespace IlionHud.Widget
                 if (rating.Length > 0) BadgeLine.Text += " · Deck: " + rating;
             }
 
-            AddSettings(status.Arr("settings", null));
-            AddActions();
-            AddSetup(status);
-            AddUpdate(status);
-            AddVariants(status);
-            AddOldOptiscaler(status);
-            AddOldBackups(status);
-            AddCrash(status);
-            AddGameNote(status);
-            AddMfgNotes(status);
-            AddFsr4(status);
+            // One bad field must not blank a tab: each group is built on its own and says so if it fails.
+            Guard(PanelUpscale, "the settings", () => AddSettings(status.Arr("settings", null)));
+            Guard(PanelSetup, "the actions", AddActions);
+            Guard(PanelSetup, "the setup rows", () => AddSetup(status));
+            Guard(PanelUpdate, "the update rows", () => AddUpdate(status));
+            Guard(PanelFrameGen, "the frame-generation check", () => AddFrameGen(status));
+            Guard(PanelSetup, "the FSR 4 builds", () => AddVariants(status));
+            Guard(PanelSetup, "the other OptiScaler", () => AddOldOptiscaler(status));
+            Guard(PanelSetup, "the backups", () => AddOldBackups(status));
+            Guard(PanelSetup, "the crash record", () => AddCrash(status));
+            Guard(PanelSetup, "the game notes", () => AddGameNote(status));
+            Guard(PanelSetup, "the MFG Unlocker notes", () => AddMfgNotes(status));
+            Guard(PanelSetup, "the FSR 4 row", () => AddFsr4(status));
+            Guard(PanelSetup, "the XAX Mode list", () => AddXaxMode(status));
+
+            // The design's second header line: the facts a choice depends on, side by side.
+            var facts = new List<string>();
+            var gpu = status.Str("gpu", "");
+            if (gpu.Length > 0 && !gpu.Equals("unknown", StringComparison.OrdinalIgnoreCase)) facts.Add(gpu);
+            if (deck != null && deck.Str("rating", "").Length > 0) facts.Add("Deck: " + deck.Str("rating", ""));
+            var exe = game.Str("exe", "");
+            if (exe.Length > 0) facts.Add(exe);
+            if (safety != null && safety.Bool("antiCheat", false)) facts.Add("anti-cheat");
+            FactsLine.Text = string.Join(" · ", facts);
+            FactsLine.Visibility = facts.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        /// <summary>Builds one group of rows; a failure shows as its own row instead of an empty tab.</summary>
+        private void Guard(StackPanel panel, string what, Action build)
+        {
+            try
+            {
+                build();
+            }
+            catch (Exception ex)
+            {
+                var row = new HudRow { RowId = "guard:" + what, Kind = "info" };
+                row.SetTitle("This part could not be read");
+                row.SetSub(what + ": " + ex.Message + ". Press X to try again, or send a report from the Update tab.");
+                panel.Children.Add(row);
+            }
+        }
+
+        /// <summary>An explanatory row in a named panel.</summary>
+        private void AddPanelInfo(StackPanel panel, string title, string sub)
+        {
+            var row = new HudRow { RowId = "info:" + title, Kind = "info" };
+            row.SetTitle(title);
+            row.SetSub(sub);
+            panel.Children.Add(row);
+        }
+
+        /// <summary>A group label above a set of cards, the way the design separates sections.</summary>
+        private void AddSection(StackPanel panel, string label)
+        {
+            panel.Children.Add(new TextBlock
+            {
+                Text = label,
+                FontSize = 11,
+                Margin = new Thickness(2, 10, 0, 5),
+                Foreground = (Brush)Application.Current.Resources["HudMutedBrush"],
+                TextWrapping = TextWrapping.Wrap,
+            });
+        }
+
+        /// <summary>What frame-generation replacements this game has, and a warning when two would fight.</summary>
+        private void AddFrameGen(JsonObject status)
+        {
+            var fg = status.Obj("frameGen", null);
+            if (fg == null) return;
+
+            AddSection(PanelFrameGen, "Frame generation in this game");
+
+            var layers = fg.Arr("layers", null);
+            var names = new List<string>();
+            if (layers != null)
+                for (uint i = 0; i < layers.Count; i++)
+                {
+                    var item = layers.GetObjectAt(i);
+                    var name = item.Str("name", "");
+                    if (name.Length > 0) names.Add(name);
+                }
+
+            var row = new HudRow { RowId = "fgstack", Kind = "info" };
+            var warning = fg.Str("warning", "");
+            if (names.Count == 0)
+            {
+                row.SetTitle("No frame-generation replacement installed");
+                row.SetSub("XAX Mode installs and selects XeFG through ILION; nothing else is in this game's OptiScaler folder.");
+            }
+            else if (warning.Length > 0)
+            {
+                row.SetTitle(names.Count + " frame-generation replacements found");
+                row.SetSub(string.Join(" · ", names) + ". " + warning);
+                row.SetTone(255, 196, 92);
+            }
+            else
+            {
+                row.SetTitle(names[0]);
+                row.SetSub("The only frame-generation replacement in this game, so nothing competes with it.");
+            }
+
+            PanelFrameGen.Children.Add(row);
+        }
+
+        /// <summary>The keys one press writes, with the reason for each, from the host's own table.</summary>
+        private void AddXaxMode(JsonObject status)
+        {
+            var mode = status.Obj("xaxMode", null);
+            if (mode == null) return;
+
+            var keys = mode.Arr("keys", null);
+            if (keys == null || keys.Count == 0) return;
+
+            AddSection(PanelSetup, "What one press of XAX Mode writes");
+
+            for (uint i = 0; i < keys.Count; i++)
+            {
+                var item = keys.GetObjectAt(i);
+                var key = item.Str("key", "");
+                if (key.Length == 0) continue;
+
+                var row = new HudRow { RowId = "xaxkey:" + key, Kind = "info" };
+                row.SetTitle(key);
+                row.SetSub(item.Str("why", ""));
+                row.SetValue(item.Str("value", ""));
+                PanelSetup.Children.Add(row);
+            }
         }
 
         private void AddSettings(JsonArray settings)

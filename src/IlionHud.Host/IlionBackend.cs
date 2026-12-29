@@ -113,6 +113,8 @@ public sealed class IlionBackend : IDisposable
         };
 
         json["variants"] = FsrVariants(exeDir);
+        json["frameGen"] = FrameGenLayers(exeDir);
+        json["xaxMode"] = XaxModeMap();
 
         // Steam's own Deck rating, when the game is on Steam. Cached for a month; the first
         // read is a background fetch, so the HUD never waits on Steam to draw a row.
@@ -789,6 +791,71 @@ public sealed class IlionBackend : IDisposable
     /// build under ILION\Escaladores\FSR4 (or the older ILION\FSR_Versions) holding the FSR dll.
     /// This is what makes "is Lite Lossy installed?" answerable without guessing.
     /// </summary>
+    /// <summary>
+    /// The frame-generation replacements this game actually has on disk. Two of them at once can fight
+    /// each other, and nothing on the screen said so. Only files a known mod writes are counted.
+    /// </summary>
+    private static JsonObject FrameGenLayers(string exeDir)
+    {
+        var layers = new JsonArray();
+
+        void Add(string name, string relative)
+        {
+            try
+            {
+                if (File.Exists(Path.Combine(exeDir, relative)))
+                    layers.Add(new JsonObject { ["name"] = name, ["file"] = relative });
+            }
+            catch { }
+        }
+
+        // MFG Unlocker keeps one folder per version under plugins\XeMFG; any of them is a loaded layer.
+        try
+        {
+            var root = Path.Combine(exeDir, "OptiScaler", "plugins", "XeMFG");
+            if (Directory.Exists(root))
+            {
+                foreach (var folder in Directory.EnumerateDirectories(root, "dashdogy-*").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+                {
+                    if (!File.Exists(Path.Combine(folder, "MFGUnlocker.asi"))) continue;
+                    var name = Path.GetFileName(folder);
+                    layers.Add(new JsonObject
+                    {
+                        ["name"] = "MFG Unlocker " + (name.Length > 9 ? name.Substring(9) : name),
+                        ["file"] = @"OptiScaler\plugins\XeMFG\" + name + @"\MFGUnlocker.asi",
+                    });
+                    break;
+                }
+            }
+        }
+        catch { }
+
+        Add("DLSS-G to FSR 3", @"OptiScaler\dlssg_to_fsr3_amd_is_better.dll");
+        Add("XeFG for XMX", @"OptiScaler\custom\XeMFG XMX\dlssg\dlssg_to_xefg_intel_is_better.dll");
+        Add("DLSSG to XeFG", @"OptiScaler\custom\DLSSG-XeFG\dlssg\dlssg_to_xefg_intel_is_better.dll");
+        Add("DLSS Enabler", @"OptiScaler\dlss-enabler-headless.dll");
+
+        var count = (int)layers.Count;
+        return new JsonObject
+        {
+            ["layers"] = layers,
+            ["count"] = count,
+            ["warning"] = count > 1
+                ? "This game has " + count + " frame-generation replacements. OptiScaler loads the one selected in its ini; the others can fight it, so leave one selected."
+                : "",
+        };
+    }
+
+    /// <summary>Exactly the keys one press of XAX Mode writes, taken from the table the press uses.</summary>
+    private static JsonObject XaxModeMap()
+    {
+        var keys = new JsonArray();
+        foreach (var entry in BestZ1E.Entries)
+            keys.Add(new JsonObject { ["key"] = entry.Section + "/" + entry.Key, ["value"] = entry.Value, ["why"] = entry.Why });
+
+        return new JsonObject { ["keys"] = keys, ["count"] = keys.Count };
+    }
+
     private static JsonArray FsrVariants(string exeDir)
     {
         var list = new JsonArray();

@@ -97,6 +97,9 @@
                 </StackPanel>
                 <TextBlock x:Name="BadgeLine" FontSize="11" Margin="0,7,0,0" TextWrapping="Wrap"
                            Foreground="{StaticResource HudAccentBrush}" Text="Starting the ILION host" />
+                <!-- the design's second line: the facts a choice depends on, in one place -->
+                <TextBlock x:Name="FactsLine" FontSize="10" Margin="0,2,0,0" TextWrapping="Wrap"
+                           Foreground="{StaticResource HudMutedBrush}" Text="" Visibility="Collapsed" />
             </StackPanel>
         </Border>
 
