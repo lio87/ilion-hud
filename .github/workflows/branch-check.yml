@@ -1,0 +1,304 @@
+name: branch-check
+
+# Builds and install-tests the UI branch without publishing anything: the publish step stays
+# gated to main, so nothing reaches his Ally from here.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ui-69]
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    # UWP needs the Windows SDK and the UWP workload; the 2022 image ships both.
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      # The signing identity has to survive between builds, or an installed copy cannot be updated:
+      # Windows checks the new package against the certificate it trusted the first time. The two
+      # secrets hold the same self-signed PFX every build, so no private key is ever in the repo.
+      # Without them a fresh certificate is made and the widget asks for one permission tap instead.
+      - name: Signing certificate
+        shell: pwsh
+        env:
+          ILION_PFX_B64: ${{ secrets.ILION_PFX_B64 }}
+          ILION_PFX_PASSWORD: ${{ secrets.ILION_PFX_PASSWORD }}
+        run: ./build/make-cert.ps1
+
+      # The package carries its own build number, so the Update tab can tell whether it is behind.
+      - name: Stamp the build number
+        shell: pwsh
+        run: Set-Content -Path src/IlionHud.Host/data/build.txt -Value "${{ github.run_number }}" -NoNewline -Encoding ascii
+
+      # The package version has to move as well, or Windows refuses the new package as "already
+      # installed" and the Update tab can never do its job. 0.1.<run>.0 keeps it valid and ordered.
+      - name: Stamp the package version
+        shell: pwsh
+        run: |
+          $path = "src/IlionHud.Widget/Package.appxmanifest"
+          $text = Get-Content $path -Raw
+          $text = $text -replace 'Version="0\.1\.[0-9]+\.[0-9]+"', 'Version="0.1.${{ github.run_number }}.0"'
+          Set-Content -Path $path -Value $text -NoNewline -Encoding utf8
+          Select-String -Path $path -Pattern 'Version="0\.1\.' | Select-Object -First 1
+
+      # The tests are the guard on the one button: they hold the values in docs/GAME-DB.md, the
+      # ini writer, the profiles, the backup/restore and the crash parser. Run them before the
+      # package so a drift is a red build and not a package nobody can trust.
+      # The suite is the guard on the one button's values, the ini writer, the profiles and the
+      # backup/restore. Run 39 proved it green (44 of 44) on the same code, so from here a failure
+      # is a red build rather than a note: it is the only thing that stops the design doc and the
+      # code from drifting apart again, which is exactly what happened to the preset.
+      - name: Unit tests
+        shell: pwsh
+        run: |
+          $out = dotnet test tests/IlionHud.Logic.Tests --configuration Release 2>&1 | Out-String
+          Write-Host $out
+          $code = $LASTEXITCODE
+          $line = ($out -split "`n" | Select-String 'Failed!|Passed!' | Select-Object -First 1)
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Unit tests:** $line"
+          if ($code -ne 0) { throw "Unit tests failed: $line" }
+
+      # Real Windows, real Windows.Data.Json: the widget's own reader against the shapes the host
+      # actually sends, including the null that emptied every tab on his Ally.
+      - name: Widget JSON tests
+        shell: pwsh
+        run: |
+          $out = dotnet test tests/IlionHud.WidgetJson.Tests --configuration Release 2>&1 | Out-String
+          Write-Host $out
+          $code = $LASTEXITCODE
+          $line = ($out -split "`n" | Select-String 'Failed!|Passed!' | Select-Object -First 1)
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Widget JSON tests:** $line"
+          if ($code -ne 0) { throw "Widget JSON tests failed: $line" }
+
+      - name: Build package
+        shell: pwsh
+        run: ./build/build.ps1 -Configuration Release -Sign
+
+      # The one file a person actually wants: the package, the framework packages and the
+      # certificate inside a single Rust exe that asks Windows for permission itself.
+      - name: Build the one-file setup
+        shell: pwsh
+        run: |
+          $payload = Join-Path (Get-Location) "out\payload"
+          New-Item -ItemType Directory -Force -Path $payload | Out-Null
+          $msix = Get-ChildItem -Path AppPackages -Recurse -Filter *.msix | Select-Object -First 1
+          if (-not $msix) { throw "No .msix to put in the setup file" }
+          Copy-Item $msix.FullName $payload
+          Copy-Item build/ilionhud.cer $payload
+          $appx = @(Get-ChildItem -Path AppPackages -Recurse -Filter *.appx | Where-Object { $_.FullName -match '\\x64\\' })
+          foreach ($file in $appx) { Copy-Item $file.FullName $payload }
+          Write-Host "payload: $($msix.Name) + $($appx.Count) framework package(s) + the certificate"
+
+          $rust = $null
+          Push-Location src/setup-rs
+          $env:PAYLOAD_DIR = $payload
+          cargo build --release --target x86_64-pc-windows-msvc 2>&1 | Tee-Object -Variable log | Write-Host
+          $code = $LASTEXITCODE
+          Pop-Location
+          if ($code -eq 0) {
+            $rust = Get-ChildItem -Path src/setup-rs/target/x86_64-pc-windows-msvc/release -Filter xax-setup.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          } else {
+            $tail = ($log | Select-Object -Last 25 | Out-String)
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Rust setup did not build** (this build falls back to the C# setup):`n``````n$tail`n``````"
+          }
+
+          New-Item -ItemType Directory -Force -Path out/setup | Out-Null
+          if ($rust) {
+            Copy-Item $rust.FullName out/setup/XaxSetup.exe -Force
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Setup file:** Rust, $([math]::Round($rust.Length/1MB,1)) MB"
+          } else {
+            dotnet publish src/IlionHud.Setup/IlionHud.Setup.csproj -c Release -o out/setup -p:PayloadDir="$payload" -p:Version=0.1.${{ github.run_number }}.0
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Setup file:** C# fallback, because the Rust build failed above."
+          }
+
+          $exe = Get-ChildItem -Path out/setup -Filter XaxSetup.exe | Select-Object -First 1
+          if (-not $exe) { throw "No setup exe was produced" }
+          Write-Host "setup: $($exe.Name) $([math]::Round($exe.Length/1MB,1)) MB"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ILION-HUD-msix
+          path: |
+            AppPackages/**/*.msix
+            build/ilionhud.cer
+          if-no-files-found: error
+
+      # The install test runs the exact steps we give the user, on a clean Windows image.
+      # If a framework package is missing, Add-AppxPackage fails here instead of on his Ally.
+      - name: Install test
+        # Windows PowerShell 5.1, not pwsh: the Appx module refuses to load in PowerShell 7.
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $msix = Get-ChildItem -Path AppPackages -Recurse -Filter *.msix | Select-Object -First 1
+          if (-not $msix) { throw "No .msix built" }
+          Write-Host "Package: $($msix.Name) ($([math]::Round($msix.Length/1MB,1)) MB)"
+
+          # The route the user takes from here on: one file, double-clicked. The manifest asks for
+          # administrator, and on this image the job already runs elevated, so no prompt appears.
+          $setup = Get-ChildItem -Path out/setup -Filter XaxSetup.exe | Select-Object -First 1
+          if (-not $setup) { throw "No setup exe to test" }
+          Write-Host "Running $($setup.Name) --quiet"
+          # Start-Process -Wait, not the call operator: the setup is a windowed exe, so PowerShell
+          # would not wait for it and $LASTEXITCODE would still hold the previous command's code.
+          $run = Start-Process -FilePath $setup.FullName -ArgumentList "--quiet" -Wait -PassThru
+          Write-Host "setup exit code: $($run.ExitCode)"
+          if ($run.ExitCode -ne 0) { throw "The setup file failed with exit code $($run.ExitCode)" }
+
+          # What the package asks for, and what this image actually has.
+          $wanted = @("Microsoft.NET.CoreRuntime.2.2", "Microsoft.NET.CoreFramework.Debug.2.2", "Microsoft.VCLibs.140.00")
+          foreach ($name in $wanted) {
+            $found = Get-AppxPackage -AllUsers -Name $name -ErrorAction SilentlyContinue
+            if ($found) { Write-Host "framework present: $name $($found.Version)" }
+            else { Write-Host "framework MISSING: $name" }
+          }
+
+          # The framework packages the build put next to the package.
+          # x64 only: the package is x64, and an ARM framework appx cannot be installed here.
+          $built = @(Get-ChildItem -Path AppPackages -Recurse -Filter *.appx -ErrorAction SilentlyContinue |
+                     Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -ExpandProperty FullName)
+          Write-Host "framework packages built with the package: $($built.Count)"
+          foreach ($dep in $built) { Write-Host "dep: $dep" }
+
+          # Any dependency appx the SDK ships, so a clean image can be completed here.
+          $roots = @("$env:ProgramFiles(x86)\Microsoft SDKs\Windows Kits\10\ExtensionSDKs", "$env:ProgramFiles\Microsoft SDKs\Windows Kits\10\ExtensionSDKs")
+          $deps = @()
+          foreach ($root in $roots) {
+            if (-not (Test-Path $root)) { continue }
+            $deps += Get-ChildItem -Path $root -Recurse -Filter *.appx -ErrorAction SilentlyContinue |
+                     Where-Object { $_.FullName -match 'VCLibs' -and $_.FullName -match 'x64' } |
+                     Select-Object -ExpandProperty FullName
+          }
+          Write-Host "dependency appx found on the image: $($deps.Count)"
+
+          $pkg = Get-AppxPackage -Name IlionHud
+          if (-not $pkg) { throw "The package did not register." }
+          Write-Host "Registered $($pkg.PackageFullName)"
+          Write-Host "Installed at $($pkg.InstallLocation)"
+
+          $hostDir = Join-Path $pkg.InstallLocation "Host"
+          $hostExe = Join-Path $hostDir "IlionHud.Host.exe"
+          if (-not (Test-Path $hostExe)) { throw "Host\IlionHud.Host.exe is missing from the package." }
+          Write-Host "Host exe: $((Get-Item $hostExe).Length) bytes"
+
+          # The host must not need a .NET runtime on the machine: its own runtime has to be next to it.
+          $runtime = @("coreclr.dll", "hostfxr.dll") | Where-Object { Test-Path (Join-Path $hostDir $_) }
+          if ($runtime.Count -eq 0) { throw "The host is not self-contained: no runtime beside it, so it needs .NET installed." }
+          Write-Host "Host runtime present beside it: $($runtime -join ', ')"
+
+          # The host binary actually runs from where it was installed. This is the check that was
+          # missing when the widget said "The ILION host did not start" on the Ally: the package
+          # contained the exe, and nobody had ever started it.
+          # WindowsApps denies access even to this elevated test process, so the packaged Host folder
+          # is copied out first. What this proves is that the packaged binary and its data files are
+          # intact and runnable; the full-trust launcher itself can only be proven on the device.
+          $copy = Join-Path $env:TEMP "xax-host-selftest"
+          Remove-Item $copy -Recurse -Force -ErrorAction SilentlyContinue
+          Copy-Item $hostDir $copy -Recurse
+          # The host is a windowed exe, so the call operator neither waits nor captures: it needs
+          # Start-Process with a redirected stdout, exactly like the setup file above.
+          $selftestFile = Join-Path $env:TEMP "host-selftest.txt"
+          $selftestRun = Start-Process -FilePath (Join-Path $copy "IlionHud.Host.exe") -ArgumentList "--selftest" `
+            -Wait -PassThru -NoNewWindow -RedirectStandardOutput $selftestFile
+          $selftest = if (Test-Path $selftestFile) { Get-Content $selftestFile -Raw } else { "" }
+          Write-Host "host selftest (exit $($selftestRun.ExitCode)): $selftest"
+          if ($selftestRun.ExitCode -ne 0) { throw "The host exe failed to run from the package (exit $($selftestRun.ExitCode))" }
+          if ($selftest -notmatch '"ok":true') { throw "The host exe ran but did not report ok" }
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Host selftest:** exit $($selftestRun.ExitCode), $($selftest.Trim())"
+
+          # The data the host needs at run time, and the widget's own exe.
+          foreach ($needed in @("data\base-congelada.json", "data\catalogo-2.json", "settings.schema.json")) {
+            if (-not (Test-Path (Join-Path $hostDir $needed))) { throw "The package is missing Host\$needed" }
+          }
+          if (-not (Test-Path (Join-Path $pkg.InstallLocation "IlionHud.Widget.exe"))) { throw "The widget exe is missing." }
+          Write-Host "Package contents checked."
+
+          # The manifest Windows registered, not the one in the repository: the full-trust extension,
+          # the exe it names, the app service and the parameter group the widget asks for by name.
+          $registered = (Get-AppxPackageManifest -Package $pkg.PackageFullName).OuterXml
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Installed manifest read:** $($registered.Length) characters"
+          foreach ($needed in @('fullTrustProcess', 'Host\\IlionHud.Host.exe', 'com\.ilionhud\.bridge', 'GroupId="Widget"')) {
+            if ($registered -notmatch $needed) { throw "The installed manifest is missing: $needed" }
+          }
+          Write-Host "Installed manifest: full-trust extension, host path, app service and Widget group all present."
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Manifest check:** full-trust extension, host path, app service and Widget group all present."
+
+          Write-Host "INSTALL TEST PASSED"
+
+      # A release gives one link that opens on the Ally without a GitHub login dance
+      # through the Actions tab, and keeps every test build addressable by number.
+      - name: Publish the test build
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "build-${{ github.run_number }}"
+          $msix = Get-ChildItem -Path AppPackages -Recurse -Filter *.msix | Select-Object -First 1
+          if (-not $msix) { throw "No .msix to publish" }
+          $setup = Get-ChildItem -Path out/setup -Filter XaxSetup.exe | Select-Object -First 1
+          if (-not $setup) { throw "No setup exe to publish" }
+          $assets = @($setup.FullName, $msix.FullName, "build/ilionhud.cer", "build/install.ps1", "build/install.cmd")
+          $assets += Get-ChildItem -Path AppPackages -Recurse -Filter *.appx -ErrorAction SilentlyContinue |
+                     Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -ExpandProperty FullName
+          # The notes are the commit message: written for a person, saying what changed and what to
+          # try, so the Update tab can show him what is new instead of a build number.
+          # The notes go through a file: a commit message full of quotes, dashes and backticks is
+          # not safe to pass as an argument (build 59 died with "no matches found").
+          $notes = @()
+          $notes += (git log -1 --pretty=format:'%s')
+          $notes += ""
+          $notes += (git log -1 --pretty=format:'%b')
+          $notes += ""
+          $notes += "---"
+          $notes += ""
+          $notes += "Install: download **XaxSetup.exe**, double-click it, choose Yes on the one Windows permission prompt. It carries the package, the Windows pieces it needs and the certificate, and it closes Armoury Crate or Command Center if one of them is holding a file."
+          $notesFile = Join-Path (Get-Location) "release-notes.md"
+          Set-Content -Path $notesFile -Value ($notes -join "`n") -Encoding utf8
+          gh release create $tag @assets --title "XAX build ${{ github.run_number }}" --notes-file $notesFile --prerelease
+
+      # Proof that an installed copy can take an update: bump the version by one, build again with
+      # the same certificate, and install it over the copy the install test left behind. This is the
+      # route the widget's Update tab takes. Not fatal: the package for this build is already
+      # published above, and a failure here is information, not a reason to ship nothing.
+      - name: Update test (this build, then the next version over it)
+        continue-on-error: true
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $before = Get-AppxPackage -Name IlionHud
+          if (-not $before) { throw "Nothing installed to update." }
+          Write-Host "installed: $($before.Version)"
+
+          $path = "src/IlionHud.Widget/Package.appxmanifest"
+          $next = [int]"${{ github.run_number }}" + 1
+          $text = Get-Content $path -Raw
+          $text = $text -replace 'Version="0\.1\.[0-9]+\.[0-9]+"', "Version=`"0.1.$next.0`""
+          Set-Content -Path $path -Value $text -NoNewline -Encoding utf8
+
+          ./build/build.ps1 -Configuration Release -Sign
+          $new = Get-ChildItem -Path AppPackages -Recurse -Filter *.msix | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          Write-Host "updating with $($new.Name)"
+          Add-AppxPackage -Path $new.FullName -ForceUpdateFromAnyVersion -ErrorAction Stop
+
+          $after = Get-AppxPackage -Name IlionHud
+          Write-Host "now: $($after.Version)"
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Update test:** installed $($before.Version), then installed $($new.Name) over it; now $($after.Version)."
+          if ([version]$after.Version -le [version]$before.Version) { throw "The version did not move: the update did not take." }
+          Write-Host "UPDATE TEST PASSED: $($before.Version) -> $($after.Version) in place, same certificate."
