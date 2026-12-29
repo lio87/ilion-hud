@@ -84,6 +84,7 @@ fn run_bridge(shared: &Path) -> io::Result<()> {
     let folder = shared.join("bridge");
     fs::create_dir_all(&folder)?;
     fs::write(shared.join("host.ready"), format!("rs pid {}", std::process::id()))?;
+    start_heartbeat(shared.join("host.alive"));
     println!("folder bridge ready at {}", folder.display());
 
     loop {
@@ -133,6 +134,94 @@ fn serve_once(folder: &Path) -> io::Result<usize> {
     }
 
     Ok(answered)
+}
+
+/// The widget tells a slow command from a dead host by this file's timestamp, so it has to keep
+/// arriving even while a command blocks the loop above.
+fn start_heartbeat(path: PathBuf) {
+    std::thread::spawn(move || loop {
+        let _ = fs::write(&path, format!("{} pid {}", local_stamp(), std::process::id()));
+        sleep(Duration::from_secs(2));
+    });
+}
+
+/// Local wall-clock time in the shape the widget parses: yyyy-MM-dd HH:mm:ss.fff.
+fn local_stamp() -> String {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default();
+    let local_seconds = now.as_secs() as i64 + local_offset_minutes() * 60;
+    let days = local_seconds.div_euclid(86_400);
+    let rest = local_seconds.rem_euclid(86_400);
+    let (year, month, day) = civil_from_days(days);
+    format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}:{:02}.{:03}",
+        year,
+        month,
+        day,
+        rest / 3600,
+        (rest % 3600) / 60,
+        rest % 60,
+        now.subsec_millis()
+    )
+}
+
+/// Days since 1970-01-01 to a calendar date, without a date library.
+fn civil_from_days(days: i64) -> (i64, u32, u32) {
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = (z - era * 146_097) as u64;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let year = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (if month <= 2 { year + 1 } else { year }, month, day)
+}
+
+#[cfg(windows)]
+fn local_offset_minutes() -> i64 {
+    #[repr(C)]
+    struct SystemTime {
+        year: u16,
+        month: u16,
+        day_of_week: u16,
+        day: u16,
+        hour: u16,
+        minute: u16,
+        second: u16,
+        milliseconds: u16,
+    }
+
+    #[repr(C)]
+    struct TimeZoneInformation {
+        bias: i32,
+        standard_name: [u16; 32],
+        standard_date: SystemTime,
+        standard_bias: i32,
+        daylight_name: [u16; 32],
+        daylight_date: SystemTime,
+        daylight_bias: i32,
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetTimeZoneInformation(info: *mut TimeZoneInformation) -> u32;
+    }
+
+    // Windows reports minutes to add to local time to reach UTC; the widget wants the other way.
+    unsafe {
+        let mut info: TimeZoneInformation = std::mem::zeroed();
+        let state = GetTimeZoneInformation(&mut info);
+        let extra = if state == 2 { info.daylight_bias as i64 } else { info.standard_bias as i64 };
+        -(info.bias as i64 + extra)
+    }
+}
+
+#[cfg(not(windows))]
+fn local_offset_minutes() -> i64 {
+    0
 }
 
 fn dispatch(command: &str, _payload: &str) -> String {
@@ -352,6 +441,23 @@ mod tests {
         assert_eq!(fields.get("cmd").map(String::as_str), Some("ping"));
         assert_eq!(fields.get("n").map(String::as_str), Some("12"));
         assert_eq!(fields.get("on").map(String::as_str), Some("true"));
+    }
+
+    #[test]
+    fn turns_epoch_days_into_dates() {
+        assert_eq!(civil_from_days(0), (1970, 1, 1));
+        assert_eq!(civil_from_days(19_723), (2024, 1, 1));
+        assert_eq!(civil_from_days(20_816), (2026, 12, 29));
+    }
+
+    #[test]
+    fn the_stamp_is_the_shape_the_widget_parses() {
+        let stamp = local_stamp();
+        assert_eq!(stamp.len(), 23, "stamp: {stamp}");
+        assert_eq!(&stamp[4..5], "-");
+        assert_eq!(&stamp[10..11], " ");
+        assert_eq!(&stamp[19..20], ".");
+        assert!(stamp[..4].parse::<u32>().is_ok(), "stamp: {stamp}");
     }
 
     #[test]

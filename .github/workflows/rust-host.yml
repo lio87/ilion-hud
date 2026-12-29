@@ -9,7 +9,7 @@ on:
 
 jobs:
   crate:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -23,7 +23,7 @@ jobs:
 
       - name: Selftest (parses a request and serves one through a temp folder)
         working-directory: src/host-rs
-        run: ./target/release/ilionhud-host --selftest
+        run: ./target/release/ilionhud-host.exe --selftest
 
       - name: Summary
         if: always()

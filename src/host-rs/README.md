@@ -15,9 +15,10 @@ can, and this is the first piece of it.
 ## What it does not do yet
 
 - The backend: status, settings, verify, install, XAX Mode, profiles, logs, updates.
-- The heartbeat (`host.alive`). The widget reads a local timestamp in `yyyy-MM-dd HH:mm:ss.fff` to
-  tell a dead host from a slow command, and this slice has no local-time formatter yet. It matters
-  only for commands that take minutes, and this slice answers in milliseconds.
+- ~~The heartbeat~~ — done: `host.alive` is written every two seconds with the same local timestamp
+  the widget parses, from a thread of its own so a slow command cannot stall it. The local offset
+  comes from `GetTimeZoneInformation` through a small hand-written binding, so the crate keeps its
+  empty dependency list.
 - The app-service transport. The file bridge came first because it needs nothing from Windows, so
   it can be built and tested anywhere.
 
