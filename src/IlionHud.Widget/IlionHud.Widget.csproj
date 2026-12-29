@@ -55,6 +55,7 @@
       <DependentUpon>HudRow.xaml</DependentUpon>
     </Compile>
     <Compile Include="Services\HostBridge.cs" />
+    <Compile Include="Services\JsonRead.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
   <ItemGroup>
