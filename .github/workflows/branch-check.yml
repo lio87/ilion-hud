@@ -5,7 +5,7 @@ name: branch-check
 on:
   workflow_dispatch:
   push:
-    branches: [ui-69, mfg-notes]
+    branches: [ui-69, mfg-notes, mfg182]
 
 permissions:
   contents: read

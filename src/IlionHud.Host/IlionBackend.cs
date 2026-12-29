@@ -877,6 +877,58 @@ public sealed class IlionBackend : IDisposable
     }
 
     /// <summary>
+    /// MFG Unlocker 1.8.2, the author's newest, installed as a separate experimental variant. The same
+    /// recipe the catalog uses, pinned to that tag, so it lands in its own folder beside 1.7.0 and the
+    /// default does not move. He asked for it as an option to test, not as the new default.
+    /// </summary>
+    public JsonObject AddMfgVariant()
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null) return Fail("No game selected.");
+        if (exeDir is null) return Fail("No game folder.");
+
+        var safety = AntiCheat.Scan(exeDir);
+        if (safety.Protected) return Fail(safety.Problem ?? "This game is protected by anti-cheat, so nothing is written.");
+
+        if (SetupEngine.InstalledIlion(exeDir) is null)
+            return Fail("Install ILION in this game first; the variant goes into its plugin folder.");
+
+        var recipe = ModInstaller.Known.FirstOrDefault(m => m.Name.Equals("MFG-Unlocker", StringComparison.OrdinalIgnoreCase));
+        if (recipe is null) return Fail("This build has no MFG-Unlocker recipe.");
+
+        try
+        {
+            var pinned = recipe with { Tag = MfgExperimentalTag };
+            var roots = Scan(true).Games.Select(g => g.Root).Where(Directory.Exists).ToArray();
+            var requests = new[] { new BatchRequest(pinned) };
+
+            var installer = new ModInstaller(_engine.Http, _engine.Data, _engine.Operations);
+            var result = ModBatch.RunAsync(installer, _engine.Operations, _engine.Updates,
+                SetupEngine.GameId(game), exeDir, requests, roots, null, CancellationToken.None).GetAwaiter().GetResult();
+
+            var folder = Path.Combine(exeDir, "OptiScaler", "plugins", "XeMFG", "dashdogy-" + MfgExperimentalTag);
+            if (Directory.Exists(folder))
+                return Ok(new JsonObject
+                {
+                    ["path"] = folder,
+                    ["tag"] = MfgExperimentalTag,
+                    ["message"] = "MFG Unlocker " + MfgExperimentalTag + " installed beside the default. In ILION, set Frame Generation > XeMFG variant to the dashdogy " + MfgExperimentalTag + " folder; XAX Mode still installs 1.7.0.",
+                });
+
+            var error = result.Failed.Length > 0 ? result.Failed[0].Error : "ILION did not finish the install.";
+            return Fail("MFG Unlocker " + MfgExperimentalTag + ": " + error);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("MFG Unlocker " + MfgExperimentalTag + " install failed", ex);
+            return Fail("MFG Unlocker " + MfgExperimentalTag + ": " + ex.Message);
+        }
+    }
+
+    /// <summary>The tag he said yes to, kept in one place so the folder name and the download cannot drift.</summary>
+    private const string MfgExperimentalTag = "v1.8.2";
+
+    /// <summary>
     /// MFG-Unlocker through ILION's own engine: it is a catalog mod (mfg-unlocker v1.7.0, marked
     /// stable and recommended for RDNA 3), installed by ILION's recipe with its published SHA-256
     /// and its Intel dependencies, into OptiScaler\plugins\XeMFG. Nothing here re-implements it.

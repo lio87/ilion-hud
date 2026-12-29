@@ -29,6 +29,9 @@ namespace IlionHud.Contract
         public const string CmdVerify = "verify";
         public const string CmdInstall = "install";
         public const string CmdRollback = "rollback";
+
+        /// <summary>Installs MFG Unlocker 1.8.2 as an experimental variant; the default stays 1.7.0.</summary>
+        public const string CmdMfgVariant = "mfgvariant";
         public const string CmdOpenLogFolder = "openlog";
         public const string CmdApplyBest = "best";
         public const string CmdProfiles = "profiles";
