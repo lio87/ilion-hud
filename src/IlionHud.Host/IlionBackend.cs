@@ -463,6 +463,65 @@ public sealed class IlionBackend : IDisposable
         }
     }
 
+    /// <summary>
+    /// Takes ILION back out of this game. It restores every change ILION Setup recorded for the game,
+    /// newest first, through the engine's own journal: the same restore the rollback uses, repeated,
+    /// with the engine's own guards (a later operation on the same files, a file that changed since,
+    /// a damaged backup) stopping it rather than forcing anything through. Nothing is deleted that the
+    /// journal cannot prove ILION wrote.
+    /// </summary>
+    public JsonObject Uninstall()
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null || exeDir is null) return Fail("No game selected.");
+
+        var id = SetupEngine.GameId(game);
+        var pending = _engine.Operations.All(id).Where(o => o.Completed && !o.Restored).ToList();
+        if (pending.Count == 0)
+            return Fail("There is nothing from ILION Setup recorded in this game, so nothing was removed.");
+
+        var removed = new JsonArray();
+        string? stopped = null;
+
+        foreach (var operation in pending)
+        {
+            var why = _engine.Operations.CanRestore(operation);
+            if (why is not null)
+            {
+                stopped = operation.Label + ": " + why;
+                break;
+            }
+
+            try
+            {
+                _engine.Operations.Restore(operation);
+                removed.Add(JsonValue.Create(operation.Label));
+                Log.Info("Uninstall step: restored " + operation.Label + " in " + game.Name);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Uninstall stopped at " + operation.Label, ex);
+                stopped = operation.Label + ": " + ex.Message;
+                break;
+            }
+        }
+
+        var count = (int)removed.Count;
+        var message = count == 0
+            ? "Nothing was removed. " + (stopped ?? "")
+            : $"Removed {count} of ILION's change(s) from {game.Name}." +
+              (stopped is null ? " Restart the game." : " Stopped at " + stopped);
+
+        return Ok(new JsonObject
+        {
+            ["removed"] = removed,
+            ["count"] = count,
+            ["stopped"] = stopped,
+            ["restart"] = count > 0,
+            ["message"] = message,
+        });
+    }
+
     // ------------------------------------------------------------------ best for Z1E
 
     /// <summary>
