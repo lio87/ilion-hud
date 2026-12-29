@@ -75,6 +75,18 @@ jobs:
           Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Unit tests:** $line"
           if ($code -ne 0) { throw "Unit tests failed: $line" }
 
+      # Real Windows, real Windows.Data.Json: the widget's own reader against the shapes the host
+      # actually sends, including the null that emptied every tab on his Ally.
+      - name: Widget JSON tests
+        shell: pwsh
+        run: |
+          $out = dotnet test tests/IlionHud.WidgetJson.Tests --configuration Release 2>&1 | Out-String
+          Write-Host $out
+          $code = $LASTEXITCODE
+          $line = ($out -split "`n" | Select-String 'Failed!|Passed!' | Select-Object -First 1)
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "**Widget JSON tests:** $line"
+          if ($code -ne 0) { throw "Widget JSON tests failed: $line" }
+
       - name: Build package
         shell: pwsh
         run: ./build/build.ps1 -Configuration Release -Sign
