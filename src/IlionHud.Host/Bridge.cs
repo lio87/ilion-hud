@@ -285,6 +285,8 @@ internal sealed class Bridge
 
             case Protocol.CmdUninstall:
                 return _backend.Uninstall();
+            case Protocol.CmdMfgVariant:
+                return _backend.AddMfgVariant();
 
             case Protocol.CmdSetSetting:
             {

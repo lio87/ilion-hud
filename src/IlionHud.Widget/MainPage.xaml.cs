@@ -537,6 +537,8 @@ namespace IlionHud.Widget
             AddAction("act:best", "XAX Mode", "Xbox Ally X: the low-wattage Z1E set, with the Unlocker and Lite Lossy. Same resolution, same quality target", PanelSetup);
             AddAction("act:saveprofile", "Save current settings as a profile", "A new profile starts from the one that is active", PanelSetup);
             AddAction("act:ziplogs", "Save log bundle", "Zips the log folder to your Desktop", PanelSetup);
+            AddAction("act:mfg182", "Add MFG Unlocker 1.8.2 (experimental)",
+                "Its author's newest, installed in its own folder beside the default. XAX Mode keeps installing 1.7.0", PanelSetup);
             AddAction("act:addlossy", "Add FSR 4 Lite Lossy", "Downloads the author's build (105 MB), checks its SHA-256, offline games only", PanelSetup);
             AddAction("act:restart", "Restart the game", "Closes it and starts it again so the new setup loads. Save your progress first", PanelSetup);
 
@@ -857,6 +859,9 @@ namespace IlionHud.Widget
                 case "addlossy":
                     Confirm("download and install FSR 4 Lite Lossy", AddLossyAsync);
                     break;
+                case "mfg182":
+                    Confirm("add MFG Unlocker 1.8.2 as an experimental variant", MfgVariantAsync);
+                    break;
                 case "restart":
                     Confirm("restart the game", RestartAsync);
                     break;
@@ -1075,6 +1080,27 @@ namespace IlionHud.Widget
                 payload.SetNamedValue("id", JsonValue.CreateStringValue(id));
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdApplyProfile, payload, 30000);
                 SetStatus(result.Str("message", "Applied."));
+                await RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task MfgVariantAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Downloading MFG Unlocker 1.8.2");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdMfgVariant, null, 600000);
+                SetStatus(result.Str("message", "Installed."));
                 await RefreshAsync();
             }
             catch (Exception ex)
