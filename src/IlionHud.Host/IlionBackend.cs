@@ -184,6 +184,21 @@ public sealed class IlionBackend : IDisposable
             };
         }
 
+        // MFG Unlocker's own known issues that apply here, each with its page and read date.
+        var known = GameNotes.KnownIssuesFor(game.Name);
+        if (known.Count > 0)
+        {
+            var notes = new JsonArray();
+            foreach (var issue in known)
+                notes.Add(new JsonObject
+                {
+                    ["text"] = issue.Text,
+                    ["source"] = issue.Source,
+                    ["checked"] = issue.Checked,
+                });
+            json["mfgNotes"] = notes;
+        }
+
         // What Windows recorded about the last crash of this game, and the config copies we kept.
         var exeName = Path.GetFileName(running?.ExePath ?? game.Executable ?? "");
         var crash = CrashReports.Find(exeName, TimeSpan.FromDays(7));

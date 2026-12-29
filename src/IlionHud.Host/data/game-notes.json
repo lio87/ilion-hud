@@ -1,5 +1,5 @@
 {
- "note": "Facts taken from the OptiScaler wiki compatibility list on 2026-12-27: each game's status, its inputs, whether OptiPatcher is listed, and which kind of problem the wiki mentions. The wording here is ours; the wiki text is not copied. OptiScaler is GPL-3.0, so this file carries facts and a link, not its content.",
+ "note": "Facts taken from the OptiScaler wiki compatibility list on 2026-12-27: each game's status, its inputs, whether OptiPatcher is listed, and which kind of problem the wiki mentions. The wording here is ours; the wiki text is not copied. OptiScaler is GPL-3.0, so this file carries facts and a link, not its content. Separately, mfgKnownIssues holds MFG Unlocker's own published known issues, each with the release page it came from and the date it was read; that wording is ours too, and it is the author's report, not the wiki's.",
  "categories": {
   "crash": "the wiki reports a crash or hang with some settings",
   "ue-tweaks": "needs Unreal Engine ini tweaks to avoid a crash",
@@ -1792,6 +1792,42 @@
    "inputs": "FSR3.1",
    "source": "https://github.com/optiscaler/OptiScaler/wiki/Compatibility-List",
    "checked": "2026-12-27"
+  }
+ ],
+ "mfgKnownIssues": [
+  {
+   "games": [
+    "The Witcher 3"
+   ],
+   "text": "MFG Unlocker's own notes: The Witcher 3 can hang the GPU at 3X and 4X after 20 to 30 seconds. If the screen freezes that way, drop to 2X before blaming the game.",
+   "source": "https://github.com/dashdogy/MFG-Unlocker/releases/tag/v1.8.2",
+   "checked": "2026-12-29"
+  },
+  {
+   "games": [
+    "Titanfall 2"
+   ],
+   "text": "MFG Unlocker's own notes: Titanfall 2 can crash beside OptiScaler after Alt+Tab. Version 1.8.2 fixed the crash at launch; the Alt+Tab crash is still listed.",
+   "source": "https://github.com/dashdogy/MFG-Unlocker/releases/tag/v1.8.2",
+   "checked": "2026-12-29"
+  },
+  {
+   "games": [],
+   "text": "MFG Unlocker's own notes: DirectX 9 and 32-bit games are not supported.",
+   "source": "https://github.com/dashdogy/MFG-Unlocker/releases/tag/v1.8.2",
+   "checked": "2026-12-29"
+  },
+  {
+   "games": [],
+   "text": "MFG Unlocker's own notes: XeMFG standalone is experimental. Games with display-resolution motion vectors are not supported, and without a HUD-less image the HUD is interpolated with the scene.",
+   "source": "https://github.com/dashdogy/MFG-Unlocker/releases/tag/v1.8.2",
+   "checked": "2026-12-29"
+  },
+  {
+   "games": [],
+   "text": "MFG Unlocker's own notes: with ReShade's dxgi.dll the XeFG swap chain cannot be enlarged, and at 5X and 6X some generated frames do not reach the screen.",
+   "source": "https://github.com/dashdogy/MFG-Unlocker/releases/tag/v1.8.2",
+   "checked": "2026-12-29"
   }
  ]
 }

@@ -26,11 +26,47 @@ public static class GameNotes
         [JsonPropertyName("checked")] public string Checked { get; set; } = "";
     }
 
+    /// <summary>
+    /// A known issue from MFG Unlocker's own release notes. Kept apart from the wiki entries on
+    /// purpose: different source, different date, and it is the author's word, not the wiki's.
+    /// </summary>
+    public sealed class KnownIssue
+    {
+        /// <summary>Games it applies to; empty means it applies to any game.</summary>
+        [JsonPropertyName("games")] public List<string> Games { get; set; } = new();
+        [JsonPropertyName("text")] public string Text { get; set; } = "";
+        [JsonPropertyName("source")] public string Source { get; set; } = "";
+        [JsonPropertyName("checked")] public string Checked { get; set; } = "";
+    }
+
     public sealed class Book
     {
         [JsonPropertyName("note")] public string Note { get; set; } = "";
         [JsonPropertyName("categories")] public Dictionary<string, string> Categories { get; set; } = new();
         [JsonPropertyName("games")] public List<Entry> Games { get; set; } = new();
+        [JsonPropertyName("mfgKnownIssues")] public List<KnownIssue> MfgKnownIssues { get; set; } = new();
+    }
+
+    /// <summary>The MFG Unlocker known issues that apply to this game, general ones included.</summary>
+    public static List<KnownIssue> KnownIssuesFor(string? gameName, Book? book = null)
+    {
+        var found = new List<KnownIssue>();
+        var all = (book ?? Load()).MfgKnownIssues;
+        if (all.Count == 0) return found;
+
+        var name = Key(gameName ?? "");
+        foreach (var issue in all)
+        {
+            if (issue.Games.Count == 0) { found.Add(issue); continue; }
+            foreach (var applies in issue.Games)
+                if (name.Length > 0 && name.Contains(Key(applies), StringComparison.Ordinal))
+                {
+                    found.Add(issue);
+                    break;
+                }
+        }
+
+        return found;
     }
 
     private static readonly Regex Noise = new("[^a-z0-9]", RegexOptions.CultureInvariant);

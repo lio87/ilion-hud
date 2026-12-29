@@ -331,6 +331,7 @@ namespace IlionHud.Widget
             AddOldBackups(status);
             AddCrash(status);
             AddGameNote(status);
+            AddMfgNotes(status);
             AddFsr4(status);
         }
 
@@ -472,6 +473,19 @@ namespace IlionHud.Widget
 
             AddInfo("What the OptiScaler wiki lists", note.Str("text", "") +
                 " (" + note.Str("source", "") + ", read " + note.Str("checked", "") + ")");
+        }
+
+        private void AddMfgNotes(JsonObject status)
+        {
+            var notes = status.Arr("mfgNotes", null);
+            if (notes == null) return;
+
+            for (uint i = 0; i < notes.Count; i++)
+            {
+                var note = notes.GetObjectAt(i);
+                AddInfo("MFG Unlocker known issue", note.Str("text", "") +
+                    " (" + note.Str("source", "") + ", read " + note.Str("checked", "") + ")");
+            }
         }
 
         private void AddCrash(JsonObject status)
