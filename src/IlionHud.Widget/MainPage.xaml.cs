@@ -156,7 +156,9 @@ namespace IlionHud.Widget
 
         private void StyleTabs()
         {
-            var items = new List<PivotHeaderItem>();
+            // Held as Control, not PivotHeaderItem: the C# projection of this SDK does not expose
+            // that type, while the XAML compiler and the runtime both know it.
+            var items = new List<Control>();
             CollectPivotHeaders(Tabs, items);
             if (items.Count == 0) return;
 
@@ -170,15 +172,15 @@ namespace IlionHud.Widget
             }
         }
 
-        private static void CollectPivotHeaders(DependencyObject root, List<PivotHeaderItem> into)
+        private static void CollectPivotHeaders(DependencyObject root, List<Control> into)
         {
             if (root == null) return;
             var count = VisualTreeHelper.GetChildrenCount(root);
             for (var i = 0; i < count; i++)
             {
                 var child = VisualTreeHelper.GetChild(root, i);
-                var header = child as PivotHeaderItem;
-                if (header != null) { into.Add(header); continue; }
+                var control = child as Control;
+                if (control != null && control.GetType().Name == "PivotHeaderItem") { into.Add(control); continue; }
                 CollectPivotHeaders(child, into);
             }
         }
