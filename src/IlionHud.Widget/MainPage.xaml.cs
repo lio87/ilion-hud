@@ -287,8 +287,9 @@ namespace IlionHud.Widget
                 AddSection(PanelUpscale, "Nothing to configure yet");
                 AddPanelInfo(PanelUpscale, "Start the game, then reopen this widget",
                     "This screen configures the game that is running. If one is running now, press X to read it again.");
-                Guard(PanelSetup, "the actions", AddActions);
-                Guard(PanelSetup, "the setup rows", () => AddSetup(status));
+                // No game means nothing to configure: the update and report rows are the only ones that
+                // make sense, and the card above says what to do next.
+                Guard(PanelVerify, "the actions", AddActions);
                 Guard(PanelUpdate, "the update rows", () => AddUpdate(status));
                 return;
             }
@@ -327,9 +328,9 @@ namespace IlionHud.Widget
             }
 
             // One bad field must not blank a tab: each group is built on its own and says so if it fails.
+            Guard(PanelUpscale, "the main rows", () => AddSetup(status));
             Guard(PanelUpscale, "the settings", () => AddSettings(status.Arr("settings", null)));
-            Guard(PanelSetup, "the actions", AddActions);
-            Guard(PanelSetup, "the setup rows", () => AddSetup(status));
+            Guard(PanelVerify, "the actions", AddActions);
             Guard(PanelUpdate, "the update rows", () => AddUpdate(status));
             Guard(PanelFrameGen, "the frame-generation check", () => AddFrameGen(status));
             Guard(PanelSetup, "the FSR 4 builds", () => AddVariants(status));
@@ -534,13 +535,15 @@ namespace IlionHud.Widget
 
         private void AddSetup(JsonObject status)
         {
-            AddAction("act:best", "XAX Mode", "Xbox Ally X: the low-wattage Z1E set, with the Unlocker and Lite Lossy. Same resolution, same quality target", PanelSetup);
-            AddAction("act:saveprofile", "Save current settings as a profile", "A new profile starts from the one that is active", PanelSetup);
-            AddAction("act:ziplogs", "Save log bundle", "Zips the log folder to your Desktop", PanelSetup);
+            // The design keeps the jobs he actually presses on the first tab; the technical groups live
+            // further along. Same rows, same handlers, only their home changed.
+            AddAction("act:best", "XAX Mode", "Xbox Ally X: the low-wattage Z1E set, with the Unlocker and Lite Lossy. Same resolution, same quality target", PanelUpscale);
+            AddAction("act:saveprofile", "Save current settings as a profile", "A new profile starts from the one that is active", PanelUpscale);
+            AddAction("act:ziplogs", "Save log bundle", "Zips the log folder to your Desktop", PanelUpscale);
+            AddAction("act:addlossy", "Add FSR 4 Lite Lossy", "Downloads the author's build (105 MB), checks its SHA-256, offline games only", PanelUpscale);
             AddAction("act:mfg182", "Add MFG Unlocker 1.8.2 (experimental)",
-                "Its author's newest, installed in its own folder beside the default. XAX Mode keeps installing 1.7.0", PanelSetup);
-            AddAction("act:addlossy", "Add FSR 4 Lite Lossy", "Downloads the author's build (105 MB), checks its SHA-256, offline games only", PanelSetup);
-            AddAction("act:restart", "Restart the game", "Closes it and starts it again so the new setup loads. Save your progress first", PanelSetup);
+                "Its author's newest, installed in its own folder beside the default. XAX Mode keeps installing 1.7.0", PanelUpscale);
+            AddAction("act:restart", "Restart the game", "Closes it and starts it again so the new setup loads. Save your progress first", PanelUpscale);
 
             AddInfo("3X ceiling", "The multiplier is set to 3X. If the in-game menu stops at 2X, this OptiScaler build does not allow more; the MFG Unlocker is what raises it.");
             AddConflicts(status);
@@ -586,7 +589,11 @@ namespace IlionHud.Widget
         {
             var fsr = status.Obj("fsr4", null);
             if (fsr == null) return;
-            AddInfo("What is loaded", fsr.Str("text", ""));
+
+            var row = new HudRow { RowId = "info:whatisloaded", Kind = "info" };
+            row.SetTitle("What is loaded");
+            row.SetSub(fsr.Str("text", ""));
+            PanelUpscale.Children.Add(row);
         }
 
         private void AddGameNote(JsonObject status)
@@ -701,7 +708,7 @@ namespace IlionHud.Widget
 
                     _profileNames[id] = name;
                     _rows.Add(row);
-                    PanelSetup.Children.Insert(Math.Min(insertAt++, PanelSetup.Children.Count), row);
+                    PanelUpscale.Children.Insert(Math.Min(insertAt++, PanelUpscale.Children.Count), row);
                 }
             }
             catch (Exception ex)
