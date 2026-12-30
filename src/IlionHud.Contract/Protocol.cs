@@ -34,6 +34,9 @@ namespace IlionHud.Contract
         public const string CmdUninstall = "uninstall";
         /// <summary>Installs MFG Unlocker 1.8.2 as an experimental variant; the default stays 1.7.0.</summary>
         public const string CmdMfgVariant = "mfgvariant";
+
+        /// <summary>The mods this game has, each with the newest release tag GitHub publishes for it.</summary>
+        public const string CmdModVersions = "modversions";
         public const string CmdOpenLogFolder = "openlog";
         public const string CmdApplyBest = "best";
         public const string CmdProfiles = "profiles";

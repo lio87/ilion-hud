@@ -792,6 +792,74 @@ public sealed class IlionBackend : IDisposable
     /// This is what makes "is Lite Lossy installed?" answerable without guessing.
     /// </summary>
     /// <summary>
+    /// The catalog mods this game already has, each with the newest release tag its own repository
+    /// publishes. One mod at a time, so a repository that cannot be reached names itself instead of
+    /// taking the whole list down with it. Only the mod that writes its version into a folder name
+    /// claims one; the rest say installed and nothing more.
+    /// </summary>
+    public JsonObject ModVersions()
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null) return Fail("No game selected.");
+        if (exeDir is null) return Fail("No game folder.");
+
+        var list = new JsonArray();
+        foreach (var mod in ModInstaller.Known)
+        {
+            bool present;
+            try { present = ModInstaller.Installed(mod, exeDir); }
+            catch { present = false; }
+            if (!present) continue;
+
+            var item = new JsonObject
+            {
+                ["name"] = mod.Short ?? mod.Name,
+                ["repo"] = mod.Repository,
+                ["installed"] = mod.Repository.Equals("dashdogy/MFG-Unlocker", StringComparison.OrdinalIgnoreCase)
+                    ? MfgFolderTag(exeDir)
+                    : "",
+                ["latest"] = "",
+                ["error"] = "",
+            };
+
+            try
+            {
+                var url = "https://api.github.com/repos/" + mod.Repository + "/releases/latest";
+                var body = _engine.Http.GetStringAsync(url).GetAwaiter().GetResult();
+                var parsed = JsonNode.Parse(body) as JsonObject;
+                item["latest"] = parsed == null ? "" : (parsed["tag_name"]?.GetValue<string>() ?? "");
+            }
+            catch (Exception ex)
+            {
+                item["error"] = ex.Message;
+            }
+
+            list.Add(item);
+        }
+
+        return Ok(new JsonObject { ["mods"] = list, ["count"] = list.Count });
+    }
+
+    /// <summary>The version MFG Unlocker's own folder name carries, or nothing when there is no such folder.</summary>
+    private static string MfgFolderTag(string exeDir)
+    {
+        try
+        {
+            var root = Path.Combine(exeDir, "OptiScaler", "plugins", "XeMFG");
+            if (!Directory.Exists(root)) return "";
+
+            foreach (var folder in Directory.EnumerateDirectories(root, "dashdogy-*").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+            {
+                var name = Path.GetFileName(folder);
+                if (File.Exists(Path.Combine(folder, "MFGUnlocker.asi"))) return name.Length > 9 ? name.Substring(9) : name;
+            }
+        }
+        catch { }
+
+        return "";
+    }
+
+    /// <summary>
     /// The frame-generation replacements this game actually has on disk. Two of them at once can fight
     /// each other, and nothing on the screen said so. Only files a known mod writes are counted.
     /// </summary>

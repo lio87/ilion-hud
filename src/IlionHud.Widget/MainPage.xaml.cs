@@ -715,6 +715,7 @@ namespace IlionHud.Widget
             AddAction("act:verify", "Verify & repair", "Compare every file with the ILION base", PanelVerify);
             AddAction("act:install", "Install ILION", "Engine and base, verified by SHA-256", PanelVerify);
             AddAction("act:rollback", "Undo last change", "Put back what ILION Setup replaced", PanelVerify);
+            AddAction("act:modversions", "Check mod versions", "Asks GitHub for the newest release of every mod this game has", PanelSetup);
             AddAction("act:uninstall", "Remove ILION from this game", "Undoes every change ILION Setup recorded here, newest first. Anything it cannot prove it wrote is left alone", PanelVerify);
             AddAction("act:log", "Open log folder", "What the host did, newest first", PanelVerify);
             AddAction("act:refresh", "Refresh", "Read the game again", PanelVerify);
@@ -838,6 +839,9 @@ namespace IlionHud.Widget
                 case "rollback":
                     Confirm("rollback", RollbackAsync);
                     break;
+                case "modversions":
+                    ModVersionsAsync();
+                    break;
                 case "uninstall":
                     Confirm("remove ILION from this game", UninstallAsync);
                     break;
@@ -959,6 +963,89 @@ namespace IlionHud.Widget
             {
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdInstall, null, 60000);
                 SetStatus(result.Str("message", "Installing."));
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        /// <summary>
+        /// Asks the host which catalog mods this game has and what each repository calls its newest
+        /// release. Read-only: nothing is downloaded or written, and a repository that cannot be reached
+        /// says so on its own row.
+        /// </summary>
+        private async Task ModVersionsAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Asking GitHub about this game's mods");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdModVersions, null, 90000);
+                var mods = result.Arr("mods", null);
+                if (mods == null)
+                {
+                    SetStatus("The host did not return a mod list.");
+                    return;
+                }
+
+                for (var i = PanelSetup.Children.Count - 1; i >= 0; i--)
+                    if (PanelSetup.Children[i] is HudRow existing && existing.RowId.StartsWith("modver:", StringComparison.Ordinal))
+                        PanelSetup.Children.RemoveAt(i);
+
+                if (mods.Count == 0)
+                {
+                    SetStatus("No catalog mod is installed in this game.");
+                    return;
+                }
+
+                AddSection(PanelSetup, "Mod versions in this game");
+
+                for (uint i = 0; i < mods.Count; i++)
+                {
+                    var item = mods.GetObjectAt(i);
+                    var name = item.Str("name", "mod");
+                    var installed = item.Str("installed", "");
+                    var latest = item.Str("latest", "");
+                    var error = item.Str("error", "");
+
+                    var row = new HudRow { RowId = "modver:" + name, Kind = "info" };
+                    row.SetTitle(name);
+
+                    if (error.Length > 0)
+                    {
+                        row.SetSub("Could not ask GitHub: " + error);
+                    }
+                    else if (latest.Length == 0)
+                    {
+                        row.SetSub("Installed. GitHub did not name a release.");
+                    }
+                    else if (installed.Length == 0)
+                    {
+                        row.SetSub("Newest release is " + latest + ". The installed version is not written in a file this screen can read.");
+                    }
+                    else if (installed.Equals(latest, StringComparison.OrdinalIgnoreCase))
+                    {
+                        row.SetSub("Installed " + installed + ", the newest release.");
+                        row.SetValue("current");
+                        row.SetTone(123, 224, 123);
+                    }
+                    else
+                    {
+                        row.SetSub("Installed " + installed + ", newest release is " + latest + ".");
+                        row.SetValue("newer exists");
+                        row.SetTone(255, 196, 92);
+                    }
+
+                    PanelSetup.Children.Add(row);
+                }
+
+                SetStatus("Mod versions read from GitHub. Nothing was downloaded or changed.");
             }
             catch (Exception ex)
             {

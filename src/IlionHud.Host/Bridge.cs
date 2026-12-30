@@ -288,6 +288,9 @@ internal sealed class Bridge
             case Protocol.CmdMfgVariant:
                 return _backend.AddMfgVariant();
 
+            case Protocol.CmdModVersions:
+                return _backend.ModVersions();
+
             case Protocol.CmdSetSetting:
             {
                 var id = args?["id"]?.GetValue<string>();
