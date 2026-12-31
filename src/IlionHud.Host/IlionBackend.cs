@@ -305,6 +305,7 @@ public sealed class IlionBackend : IDisposable
         if (!ini.Set(row.Section, row.Key, value))
             return Ok(new JsonObject { ["id"] = id, ["value"] = value, ["changed"] = false, ["restart"] = false });
 
+        IniSafety.FixUnsafe(ini);
         ini.Save(path);
         Log.Info($"Set {row.Section}/{row.Key}={value} in {exeDir}.");
 
@@ -318,8 +319,13 @@ public sealed class IlionBackend : IDisposable
     }
 
     /// <summary>OptiScaler reads these once at startup, so the game has to be restarted to see them.</summary>
+    /// <remarks>
+    /// fakenvapi belongs here for a harder reason than the rest: NoExcuse-FG's notes report a use-after-free
+    /// in AntiLag2::deinit when OptiScaler switches to LatencyFlex mid-game and frees its dxgi proxy object.
+    /// A latency path is therefore only ever changed between runs, never inside one.
+    /// </remarks>
     private static bool RestartNeeded(SettingRow row) =>
-        row.Section is "Upscalers" or "FrameGen" or "Libraries";
+        row.Section is "Upscalers" or "FrameGen" or "Libraries" or "fakenvapi";
 
     // ------------------------------------------------------------------ verify
 
@@ -576,6 +582,8 @@ public sealed class IlionBackend : IDisposable
                 changed.Add(pair.Key);
         }
 
+        if (IniSafety.FixUnsafe(ini)) changed.Add(IniSafety.Section + "/" + IniSafety.Key);
+
         var backup = changed.Count > 0 ? BackupIni(path) : null;
         if (changed.Count > 0) ini.Save(path);
 
@@ -705,6 +713,8 @@ public sealed class IlionBackend : IDisposable
             if (cut <= 0) continue;
             if (ini.Set(pair.Key.Substring(0, cut), pair.Key.Substring(cut + 1), pair.Value, createIfMissing: true)) changed++;
         }
+
+        if (IniSafety.FixUnsafe(ini)) changed++;
 
         if (changed > 0) BackupIni(path);
         if (changed > 0) ini.Save(path);

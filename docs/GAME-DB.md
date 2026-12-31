@@ -126,3 +126,19 @@ Engine pin, still open: `third_party/ILION-Setup/Manifiestos/base-congelada.json
 `optiscaler-nightly-20261009`, while ILION's changelog is reported to say it rebased onto the 26 Dec
 nightly. MFG Unlocker 1.8.2's plugin tab needs a nightly from 4 Nov 2026 or later. Settle which base we
 pin before claiming either.
+
+## Crashes worth guarding against (31 Dec)
+
+Two reports from NoExcuse-FG v1.8.0-preview.1's own notes. They are one developer's findings, not
+vendor-confirmed, but the cost of being wrong is a GPU crash, so the widget guards both:
+
+- `FSR/Fsr4GpuSupport = 1` makes OptiScaler probe the RDNA 4 native FP8 path; on RDNA 3 and RDNA 2 that
+  ends in a GPU crash on Windows (their example is an RX 7800 XT). The widget never writes 1, and every
+  write path now corrects an existing 1 to `4` (INT8 Lite) and logs that it did (`IniSafety`).
+- Switching Anti-Lag 2 to LatencyFlex mid-game can hit a use-after-free in `AntiLag2::deinit`, because
+  OptiScaler frees its `dxgi.dll` proxy object while the plugin still holds pointers into it. The latency
+  rows therefore always ask for a restart: `fakenvapi` is in the restart set, so a change there is never
+  applied inside a running game.
+
+No published build writes `Fsr4GpuSupport` at all: the string appears only in prose in this document, in
+one older revision, and in no code path.
