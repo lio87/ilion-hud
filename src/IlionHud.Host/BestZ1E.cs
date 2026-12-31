@@ -24,6 +24,8 @@ public static class BestZ1E
 
         new("FSR", "Fsr4ForceModel", "auto",
             "ILION detects the model itself: on RDNA 3 (gfx11) its own code sets INT8, so forcing FP8 is what would drop to FSR 3"),
+        new("FSR", "Fsr4Model", "3",
+            "3 is INT8 Lite, the cheapest FSR 4 model that runs here. Written only where the game's ini already documents the key: the base ILION pins is OptiScaler nightly-20261009, and whether it reads Fsr4Model is still open (see GAME-DB)"),
         new("FrameGen", "Enabled", "true",
             "Frame gen is the cheapest way to hold 60 on this chip"),
         new("FrameGen", "FGOutput", "xefg",
@@ -37,11 +39,17 @@ public static class BestZ1E
             "The target he asked for; never above FramerateLimit"),
         new("XeFG", "DynamicAllow1X", "true",
             "Lets frame gen switch off when the game alone holds the target: this is the battery lever"),
+        new("XeFG", "TargetAsCapDMFG", "true",
+            "Dynamic MFG aims at the cap itself, so it never asks for frames the 60 cap would throw away"),
+        new("XeFG", "RoundingDMFG", "0",
+            "0 rounds the multiplier down, which is the battery-safe direction; 2 rounds up and spends power for frames above the cap"),
         new("XeFG", "ForceBorderless", "true",
             "XeFG does not run in exclusive fullscreen"),
 
         new("Framerate", "FramerateLimit", "60",
             "His cap, and the ceiling Dynamic MFG may not pass"),
+        new("Framerate", "AllowedFrameAhead", "1",
+            "One frame of CPU lookahead: more is smoother but adds latency, which is the wrong trade at 17 W"),
 
         new("fakenvapi", "UseFakenvapi", "true",
             "ILION's own ilion_info.h: with XeFG the output is XeLL, and fakenvapi is what lets it stand in for Reflex"),

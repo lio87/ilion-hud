@@ -182,7 +182,7 @@ internal sealed class Bridge
                 {
                     // The heartbeat is a courtesy, never a reason to fail.
                 }
-                Thread.Sleep(2000);
+                Thread.Sleep(5000); // five seconds: well inside the widget's twenty-second staleness check, and one write instead of two
             }
         })
         { IsBackground = true, Name = "heartbeat" };

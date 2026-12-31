@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "updated": "2026-12-27",
-  "note": "Per-game configs for the Z1E. Evidence is TESTED (recorded on the device), COMMUNITY (named source with URL) or DERIVED (computed from the game's detected tech plus standing rules). TESTED beats COMMUNITY beats DERIVED. No entry may claim 'best' unless it is TESTED.",
+  "updated": "2026-12-31",
+  "note": "Per-game configs for the Z1E. Evidence is TESTED (recorded on the device), COMMUNITY (named source with URL) or DERIVED (computed from the game's detected tech plus standing rules). TESTED beats COMMUNITY beats DERIVED. No entry may claim 'best' unless it is TESTED. Section placement matters: the dynamic-MFG keys live under [XeFG], not [FrameGen], or OptiScaler ignores them.",
   "standingRules": {
     "chip": "Z1E (amd_apu / RDNA 3 APU, no FP8)",
     "frameCap": 60,
@@ -25,15 +25,17 @@
     "settings": {
       "Upscalers/Dx12Upscaler": "ffx",
       "FSR/Fsr4Model": "3",
-      "FSR/Fsr4Preset": "2",
       "FrameGen/Enabled": "true",
       "FrameGen/FGInput": "dlssg",
       "FrameGen/FGOutput": "xefg",
-      "FrameGen/InterpolationCount": "1",
-      "FrameGen/DynamicMFG": "true",
-      "FrameGen/FramerateTargetDMFG": "60",
-      "FrameGen/DynamicAllow1X": "true",
-      "Framerate/FramerateLimit": "60"
+      "Framerate/FramerateLimit": "60",
+      "XeFG/InterpolationCount": "2",
+      "XeFG/DynamicMFG": "true",
+      "XeFG/FramerateTargetDMFG": "60",
+      "XeFG/DynamicAllow1X": "true",
+      "XeFG/TargetAsCapDMFG": "true",
+      "XeFG/RoundingDMFG": "0",
+      "Framerate/AllowedFrameAhead": "1"
     },
     "requires": {
       "FGInput=dlssg": "the game ships Streamline + DLSSG; otherwise the host uses FGInput=upscaler",

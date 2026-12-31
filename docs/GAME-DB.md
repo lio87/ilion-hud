@@ -27,15 +27,18 @@ own. The seed values come from his two statements (17 W / 60 cap / dynamic MFG o
 | Field | Key | Value | Where it comes from |
 |---|---|---|---|
 | Upscaler | `Upscalers/Dx12Upscaler` | `ffx` | FSR 4 through ILION |
-| FSR 4 model | `FSR/Fsr4ForceModel` | `auto` | ILION's own `IdentifyGpu.cpp` sets `fsr4Support = INT8` on gfx11 (RDNA 3) by itself; forcing FP8 on this chip is exactly what falls back to FSR 3. `Fsr4Model` and `Fsr4GpuSupport` are stock-OptiScaler keys that ILION 1.5.6 does not read |
+| FSR 4 model | `FSR/Fsr4ForceModel` `auto`, plus `FSR/Fsr4Model` `3` where the ini documents it | `auto` / `3` | ILION's own `IdentifyGpu.cpp` sets `fsr4Support = INT8` on gfx11 (RDNA 3) by itself, so FP8 is never forced here. `Fsr4Model = 3` is INT8 **Lite**, the cheapest model that runs on this chip. The earlier claim that ILION does not read `Fsr4Model` is **withdrawn**: the base ILION pins is `optiscaler-nightly-20261009` and its ini does not document the key, while ILION 1.5.8's ini is reported to (`3` = INT8 Lite). Until the engine pin is settled (see the version note below), the host writes the key only where the game's own ini already carries it |
 | FSR 4 build | `FSR/Fsr4SrVariant` | `4.1.2l-lossy`, only when that folder exists | the engine's own `FSR4Versions.h` reads `ILION\FSR_Versions\<name>\amd_fidelityfx_upscaler_dx12.dll` and the ini key names the folder |
 | Preset | `FSR/Fsr4Preset` | **not written** | it sets the internal render resolution (Balanced is about 636p at 1080p out), and his rule for the button is no quality or resolution change, so the game's own preset stands |
 | Frame gen | `FrameGen/Enabled` | `true` | his chain |
 | FG input | `FrameGen/FGInput` | `dlssg` if the game ships DLSSG (nvngx_dlssg.dll, sl.interposer.dll or a streamline folder), else `upscaler` | the ini's own requirement for `dlssg`; the host decides this per game when the button is pressed |
 | FG output | `FrameGen/FGOutput` | `xefg` | the base installs `libxess_fg.dll` and `libxell.dll` |
-| Generated frames | `XeFG/InterpolationCount` | `2` (= 3X ceiling) | agreed with his x3 baseline; with dynamic MFG this is the ceiling, not a fixed multiplier. Above 2X needs an OptiScaler build that allows it (MFG Unlocker) |
+| Generated frames | `XeFG/InterpolationCount` | `2` (= 3X ceiling, and the lowest multiplier that can reach 60) | agreed with his x3 baseline; with dynamic MFG this is the ceiling, not a fixed multiplier. Above 2X needs an OptiScaler build that allows it (MFG Unlocker) |
 | Dynamic MFG | `XeFG/DynamicMFG` | `true` | his Dec 20 "dynamic mfg"; with a ceiling set, this is what turns frame gen on and off |
 | MFG target | `XeFG/FramerateTargetDMFG` | `60` | his cap |
+| MFG aims at the cap | `XeFG/TargetAsCapDMFG` | `true` | dynamic MFG targets the cap itself instead of overshooting it, so nothing is generated only to be thrown away by the limiter |
+| MFG rounding | `XeFG/RoundingDMFG` | `0` | rounds the multiplier down. `2` rounds up, spending power on frames above the cap |
+| CPU lookahead | `Framerate/AllowedFrameAhead` | `1` | one frame: more is smoother but adds latency, the wrong trade at 17 W |
 | Drop to 1X when close | `XeFG/DynamicAllow1X` | `true` | *"Lets Dynamic MFG turn frame generation off when the game alone gets close enough"* - this is the battery lever |
 | Frame cap | `Framerate/FramerateLimit` | `60` | his cap |
 | Latency | `fakenvapi/LowLatencyInput`, `LowLatencyOutput`, `UseFakenvapi` | `auto`, `auto`, `true` | ILION's own `ilion_info.h`: with XeFG, OptiScaler selects **XeLL** and Anti-Lag 2 is not the one in play. `auto` leaves the game's input alone and translates the output to what the setup actually uses; forcing a number would override a game's own Reflex, which is worse |
@@ -110,3 +113,16 @@ says so rather than burying it.
   working range is 4-7 GB; never use the NoExcuse Launcher (a second app, against his rule).
 - His baseline in that video: BIOS 343, 23 W manual, 720p, CPU boost off, FreeSync and driver VSync on,
   in-game VSync off, borderless.
+
+## Section placement (corrected 31 Dec)
+
+The dynamic-MFG keys are `XeFG/*`: `InterpolationCount`, `DynamicMFG`, `FramerateTargetDMFG`,
+`DynamicAllow1X`, `TargetAsCapDMFG`, `RoundingDMFG`. `data/profiles.json` had four of them under
+`FrameGen/*`, where OptiScaler ignores them, so the default profile ran without dynamic MFG while the
+one-button path worked. Both files now use `XeFG/*`, and the profile no longer writes
+`FSR/Fsr4Preset`, which would change the internal render resolution.
+
+Engine pin, still open: `third_party/ILION-Setup/Manifiestos/base-congelada.json` names
+`optiscaler-nightly-20261009`, while ILION's changelog is reported to say it rebased onto the 26 Dec
+nightly. MFG Unlocker 1.8.2's plugin tab needs a nightly from 4 Nov 2026 or later. Settle which base we
+pin before claiming either.
