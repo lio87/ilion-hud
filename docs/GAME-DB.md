@@ -122,10 +122,13 @@ The dynamic-MFG keys are `XeFG/*`: `InterpolationCount`, `DynamicMFG`, `Framerat
 one-button path worked. Both files now use `XeFG/*`, and the profile no longer writes
 `FSR/Fsr4Preset`, which would change the internal render resolution.
 
-Engine pin, still open: `third_party/ILION-Setup/Manifiestos/base-congelada.json` names
-`optiscaler-nightly-20261009`, while ILION's changelog is reported to say it rebased onto the 26 Dec
-nightly. MFG Unlocker 1.8.2's plugin tab needs a nightly from 4 Nov 2026 or later. Settle which base we
-pin before claiming either.
+Engine: **ILION, settled by him on 31 Dec** ("keep ILION" - the first of the three plan decisions). No
+fork, no second engine. What that engine actually installs is not a guess: ILION-Setup's own README and
+its Setup screen both name the base - `optiscaler/OptiScaler-nightly` at `nightly-20261009`, commit
+`f6f75dd`, FidelityFX SDK v2.4.0, Streamline 2.14.1 - and `Manifiestos/base-congelada.json` pins the same
+package by URL and SHA-256. A newer ILION release may rebase onto a later nightly; when it does, the
+manifest changes with it and the widget reports the version it detects rather than one it assumes. MFG
+Unlocker 1.8.2's plugin tab wants a nightly from 4 Nov 2026 or later, which `nightly-20261009` satisfies.
 
 ## Crashes worth guarding against (31 Dec)
 
