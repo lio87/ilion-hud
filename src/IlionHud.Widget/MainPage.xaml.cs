@@ -833,6 +833,12 @@ namespace IlionHud.Widget
             AddAction("act:uninstall", "Remove ILION from this game", "Undoes every change ILION Setup recorded here, newest first. Anything it cannot prove it wrote is left alone", PanelVerify);
             AddAction("act:log", "Open log folder", "What the host did, newest first", PanelVerify);
             AddAction("act:refresh", "Refresh", "Read the game again", PanelVerify);
+            AddAction("act:optistatus", "What the direct install has",
+                "OptiScaler, MFG Unlocker and FSR 4 put here by the widget itself, with no ILION in between", PanelVerify);
+            AddAction("act:optiinstall", "Install OptiScaler directly",
+                "Nightly-20261231, MFG Unlocker 1.8.2 and FSR 4 Lite Lossy, every file checked by SHA-256. About 225 MB in this game folder", PanelVerify);
+            AddAction("act:optiuninstall", "Remove the direct install",
+                "Takes back exactly what the widget put here, and puts back what it replaced", PanelVerify);
         }
 
         private void AddAction(string id, string title, string sub, Panel panel)
@@ -967,6 +973,15 @@ namespace IlionHud.Widget
                     break;
                 case "refresh":
                     Fire(RefreshAsync);
+                    break;
+                case "optistatus":
+                    Fire(OptiStatusAsync);
+                    break;
+                case "optiinstall":
+                    Confirm("install OptiScaler directly in this game", OptiInstallAsync);
+                    break;
+                case "optiuninstall":
+                    Confirm("remove the widget's own OptiScaler install", OptiUninstallAsync);
                     break;
                 case "best":
                     Confirm("turn on XAX Mode", ApplyBestAsync);
@@ -1111,6 +1126,106 @@ namespace IlionHud.Widget
                 var result = await HostBridge.Current.CallAsync(Protocol.CmdAddNoExcuse, null, 600000);
                 SetStatus(result.Str("message", "Installed."));
                 await RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task OptiStatusAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Reading the direct install");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdOptiStatus, null, 60000);
+                ShowEngineStatus(result);
+                SetStatus(result.Bool("installed", false)
+                    ? "OptiScaler is here, put by the widget itself."
+                    : "Nothing of the widget's own install is in this game yet.");
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private void ShowEngineStatus(JsonObject status)
+        {
+            for (var i = PanelVerify.Children.Count - 1; i >= 0; i--)
+                if (PanelVerify.Children[i] is HudRow old && old.RowId.StartsWith("opti:", StringComparison.Ordinal))
+                    PanelVerify.Children.RemoveAt(i);
+
+            var pinned = status.Obj("pinned", null);
+
+            AddSection(PanelVerify, "The widget's own OptiScaler install");
+
+            var rows = new List<(string Id, string Title, string Value)>
+            {
+                ("opti:engine", "OptiScaler", status.Bool("installed", false)
+                    ? "Installed as " + status.Str("proxy", "?") + (status.Str("optiscalerVersion").Length > 0 ? ", " + status.Str("optiscalerVersion") : "")
+                    : "Not installed here"),
+                ("opti:fsr4", "FSR 4 build", status.Str("fsr4", "missing")),
+                ("opti:plugin", "MFG Unlocker", status.Bool("frameGenPlugin", false) ? "Plugin in place" : "Not placed"),
+                ("opti:ini", "OptiScaler.ini", status.Bool("ini", false) ? "Here" : "Missing"),
+            };
+
+            if (pinned != null)
+                rows.Add(("opti:pins", "Pinned by this build",
+                    pinned.Str("optiscaler", "?") + ", MFG Unlocker " + pinned.Str("mfgUnlocker", "?") + ", FSR 4 " + pinned.Str("fsr4", "?")));
+
+            foreach (var (id, title, value) in rows)
+            {
+                var row = new HudRow { RowId = id, Kind = "info" };
+                row.SetTitle(title);
+                row.SetValue(value);
+                PanelVerify.Children.Add(row);
+            }
+        }
+
+        private async Task OptiInstallAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Installing OptiScaler directly");
+
+            try
+            {
+                var payload = new JsonObject();
+                payload.SetNamedValue("lossy", JsonValue.CreateBooleanValue(true));
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdOptiInstall, payload, 900000);
+                SetStatus(result.Str("message", "Installed."));
+                await OptiStatusAsync();
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
+        private async Task OptiUninstallAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Removing the direct install");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdOptiUninstall, null, 120000);
+                SetStatus(result.Str("message", "Removed."));
+                await OptiStatusAsync();
             }
             catch (Exception ex)
             {
