@@ -291,6 +291,9 @@ internal sealed class Bridge
             case Protocol.CmdModVersions:
                 return _backend.ModVersions();
 
+            case Protocol.CmdAddNoExcuse:
+                return _backend.AddNoExcuse();
+
             case Protocol.CmdSetSetting:
             {
                 var id = args?["id"]?.GetValue<string>();

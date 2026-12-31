@@ -465,7 +465,7 @@ namespace IlionHud.Widget
 
             AddSection(PanelSetup, "Memory and old titles");
             AddPanelInfo(PanelSetup, "UMA budget on a handheld",
-                "Start at 6 GB of UMA. Old DX11 titles are fine at 4 GB. Heavy Unreal Engine 5 or Vulkan titles want 7 to 8 GB. The widget does not read the game's budget yet, so set it in Armoury Crate and watch for stutter that clears when you raise it.");
+                "Start at 6 GB of UMA. Old DX11 titles are fine at 4 GB. Heavy Unreal Engine 5 or Vulkan titles want 6 to 7 GB, and the working range people report is 4 to 7 GB. The widget does not read the game's budget yet, so set it in Armoury Crate and watch for stutter that clears when you raise it.");
             AddPanelInfo(PanelSetup, "DX11 games with no DLSS",
                 "FSR 4 and XeFG in those titles need MFG Unlocker's own OptiScaler build, not the stock one. If a DX11 game shows no frame generation at all, that is the reason.");
         }
@@ -761,6 +761,8 @@ namespace IlionHud.Widget
             AddAction("act:install", "Install ILION", "Engine and base, verified by SHA-256", PanelVerify);
             AddAction("act:rollback", "Undo last change", "Put back what ILION Setup replaced", PanelVerify);
             AddAction("act:modversions", "Check mod versions", "Asks GitHub for the newest release of every mod this game has", PanelSetup);
+            AddAction("act:noexcuse", "Add NoExcuse-FG (experimental)",
+                "Only for DX11 games with no frame generation at all, where XeSS cannot hook. It ghosts on hands and fast objects, and Defender flags its installer; its author's release is downloaded, never shipped here", PanelSetup);
             AddAction("act:uninstall", "Remove ILION from this game", "Undoes every change ILION Setup recorded here, newest first. Anything it cannot prove it wrote is left alone", PanelVerify);
             AddAction("act:log", "Open log folder", "What the host did, newest first", PanelVerify);
             AddAction("act:refresh", "Refresh", "Read the game again", PanelVerify);
@@ -883,6 +885,9 @@ namespace IlionHud.Widget
                     break;
                 case "rollback":
                     Confirm("rollback", RollbackAsync);
+                    break;
+                case "noexcuse":
+                    Confirm("add NoExcuse-FG to this game", NoExcuseAsync);
                     break;
                 case "modversions":
                     ModVersionsAsync();
@@ -1024,6 +1029,32 @@ namespace IlionHud.Widget
         /// release. Read-only: nothing is downloaded or written, and a repository that cannot be reached
         /// says so on its own row.
         /// </summary>
+        /// <summary>
+        /// NoExcuse-FG, the last resort for a DX11 game with no frame generation at all. The host installs
+        /// it from its author's release and says whether the one-time shader cache exists; it never claims
+        /// the job is done while the cache is missing, because frame generation will not start until it is.
+        /// </summary>
+        private async Task NoExcuseAsync()
+        {
+            if (_busy) return;
+            SetBusy(true, "Downloading NoExcuse-FG");
+
+            try
+            {
+                var result = await HostBridge.Current.CallAsync(Protocol.CmdAddNoExcuse, null, 600000);
+                SetStatus(result.Str("message", "Installed."));
+                await RefreshAsync();
+            }
+            catch (Exception ex)
+            {
+                SetStatus(ex.Message);
+            }
+            finally
+            {
+                SetBusy(false, null);
+            }
+        }
+
         private async Task ModVersionsAsync()
         {
             if (_busy) return;

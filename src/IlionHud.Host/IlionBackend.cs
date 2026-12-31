@@ -793,6 +793,64 @@ public sealed class IlionBackend : IDisposable
     /// This is what makes "is Lite Lossy installed?" answerable without guessing.
     /// </summary>
     /// <summary>
+    /// NoExcuse-FG, only where nothing else can hook: DX11 games with no frame generation at all. It is
+    /// downloaded from its author's own release (never shipped here, its licence forbids redistributing
+    /// binaries) and it ghosts on hands and fast objects, so the row that calls this carries that warning.
+    /// Its shader cache is built once by the package's own install_game.bat, which this does not run: the
+    /// answer says whether the cache is there yet instead of claiming the job is finished.
+    /// </summary>
+    public JsonObject AddNoExcuse()
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null) return Fail("No game selected.");
+        if (exeDir is null) return Fail("No game folder.");
+
+        var safety = AntiCheat.Scan(exeDir);
+        if (safety.Protected) return Fail(safety.Problem ?? "This game is protected by anti-cheat, so nothing is written.");
+
+        if (SetupEngine.InstalledIlion(exeDir) is null)
+            return Fail("Install ILION in this game first; NoExcuse-FG goes into its custom provider folder.");
+
+        var recipe = ModInstaller.Known.FirstOrDefault(m => m.Name.StartsWith("NoExcuse", StringComparison.OrdinalIgnoreCase));
+        if (recipe is null) return Fail("This build has no NoExcuse-FG recipe.");
+
+        try
+        {
+            var roots = Scan(true).Games.Select(g => g.Root).Where(Directory.Exists).ToArray();
+            var requests = new[] { new BatchRequest(recipe) };
+
+            var installer = new ModInstaller(_engine.Http, _engine.Data, _engine.Operations);
+            var result = ModBatch.RunAsync(installer, _engine.Operations, _engine.Updates,
+                SetupEngine.GameId(game), exeDir, requests, roots, null, CancellationToken.None).GetAwaiter().GetResult();
+
+            var folder = Path.Combine(exeDir, "OptiScaler", "custom", "NoExcuse-FG");
+            if (!Directory.Exists(folder))
+            {
+                var error = result.Failed.Length > 0 ? result.Failed[0].Error : "ILION did not finish the install.";
+                return Fail("NoExcuse-FG: " + error);
+            }
+
+            var cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RDNA3 MFG");
+            var compiled = Directory.Exists(cache) && Directory.EnumerateFileSystemEntries(cache).Any();
+
+            return Ok(new JsonObject
+            {
+                ["path"] = folder,
+                ["cache"] = cache,
+                ["compiled"] = compiled,
+                ["message"] = compiled
+                    ? "NoExcuse-FG is installed and its shader cache is already there. Choose it in OptiScaler as the frame generation provider, then restart the game."
+                    : "NoExcuse-FG is installed, but its one-time shader compile has not run yet. Open the package's own install_game.bat from the folder it was downloaded to (not PowerShell), wait for it to finish, then come back: the cache appears in " + cache + ". Until it does, frame generation will not start.",
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error("NoExcuse-FG install failed", ex);
+            return Fail("NoExcuse-FG: " + ex.Message);
+        }
+    }
+
+    /// <summary>
     /// The catalog mods this game already has, each with the newest release tag its own repository
     /// publishes. One mod at a time, so a repository that cannot be reached names itself instead of
     /// taking the whole list down with it. Only the mod that writes its version into a folder name

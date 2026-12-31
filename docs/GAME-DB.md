@@ -86,3 +86,27 @@ says so rather than burying it.
   input): the HUD fix cannot work there and fails outright on Vulkan.
 - AMDNR is out of scope for this widget entirely. He tested it on his Ally X: lagging and ghosting. Not
   behind a toggle either.
+
+## From the NoExcuse-FG video (versodv v1.7.3, 31 Dec)
+
+- XeSS MFG stays the default frame-gen provider. NoExcuse ghosts on hands and fast objects even with its
+  image-quality guards, and its own author recommends XMX XeSS MFG. The widget offers NoExcuse only for
+  DX11 games with no frame generation at all, where XeSS cannot hook (it gave 3x in God of War 2018),
+  behind a confirm that says both that and the ghosting.
+- Licence: source-available, all rights reserved, redistribution of binaries prohibited. The widget
+  downloads it from github.com/versodv/noexcuse-fg and never ships it in the installer.
+- Non-RDNA4 needs a one-time shader compile. The plugin's own script failed on his Ally; the standalone
+  zip's install_game.bat worked and writes its cache to %LOCALAPPDATA%\RDNA3 MFG. The host reports
+  whether that cache exists and does not claim success before it does. Run the .bat, never PowerShell.
+- Windows Defender flags v1.7.3; the author calls it a false positive and uses 1.7.2. The row says so. The
+  widget never adds an exclusion on its own.
+- Open question for one A/B later: the creator claims Streamline's swapchain is much lighter than XeFG's
+  own and enables OptiScaler reprojection, while adaptive mode needs the FSR swapchain. If it holds,
+  XeFG through DLSSG/Streamline could be cheaper than XeFG as the FG output. Unproven on Z1E: measure
+  before changing the default.
+- Confirmations that match what we ship: Fsr4ForceModel auto picks INT8 Lite on APUs (standard INT8 is not
+  recommended for handhelds); LatencyFlex 2 beats Anti-Lag 2 in third-person again; Allow async can crash
+  and is never a default; FSR 4 and FSR-FG watermarks are proof switches like the XeFG debug view; UMA
+  working range is 4-7 GB; never use the NoExcuse Launcher (a second app, against his rule).
+- His baseline in that video: BIOS 343, 23 W manual, 720p, CPU boost off, FreeSync and driver VSync on,
+  in-game VSync off, borderless.

@@ -37,6 +37,9 @@ namespace IlionHud.Contract
 
         /// <summary>The mods this game has, each with the newest release tag GitHub publishes for it.</summary>
         public const string CmdModVersions = "modversions";
+
+        /// <summary>Installs NoExcuse-FG from its author's release, for DX11 games with no frame gen at all.</summary>
+        public const string CmdAddNoExcuse = "addnoexcuse";
         public const string CmdOpenLogFolder = "openlog";
         public const string CmdApplyBest = "best";
         public const string CmdProfiles = "profiles";

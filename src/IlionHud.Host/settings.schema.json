@@ -384,6 +384,51 @@
         "false"
       ],
       "best": "auto"
+    },
+    {
+      "id": "wmfg",
+      "label": "Watermark on generated frames",
+      "sub": "Proof switch: the FG path stamps its frames, so you can see generation is really happening",
+      "section": "FrameGen",
+      "key": "EnableWatermark",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "true",
+        "false"
+      ],
+      "best": "auto"
+    },
+    {
+      "id": "wmfsr4",
+      "label": "Watermark on FSR 4",
+      "sub": "Proof switch: FSR 4 stamps its output, so you can see it is the upscaler in use",
+      "section": "FSR",
+      "key": "Fsr4EnableWatermark",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "true",
+        "false"
+      ],
+      "best": "auto"
+    },
+    {
+      "id": "asyncfg",
+      "label": "Allow async",
+      "sub": "Can crash the game. Leave it on auto: never a default",
+      "section": "FrameGen",
+      "key": "AllowAsync",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "true",
+        "false"
+      ],
+      "best": "auto"
     }
   ]
 }
