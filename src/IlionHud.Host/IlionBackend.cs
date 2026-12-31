@@ -118,6 +118,7 @@ public sealed class IlionBackend : IDisposable
         json["fgPath"] = FrameGenPath(ini);
         json["capability"] = FrameGenCapability(exeDir);
         json["xaxMode"] = XaxModeMap();
+        json["perf"] = AdlxProbe();
 
         // Steam's own Deck rating, when the game is on Steam. Cached for a month; the first
         // read is a background fetch, so the HUD never waits on Steam to draw a row.
@@ -1083,6 +1084,42 @@ public sealed class IlionBackend : IDisposable
             ["warning"] = count > 1
                 ? "This game has " + count + " frame-generation replacements. OptiScaler loads the one selected in its ini; the others can fight it, so leave one selected."
                 : "",
+        };
+    }
+
+    /// <summary>
+    /// Whether the machine can report GPU power and frame rate at all. ADLX is AMD's own monitoring
+    /// library and ships with the driver; without it those two numbers have no source, and the widget says
+    /// so instead of writing a zero. This only looks for the library and reads its file version - it does
+    /// not call into it, so nothing here can fail in a game.
+    /// </summary>
+    private static JsonObject AdlxProbe()
+    {
+        var found = new JsonArray();
+        try
+        {
+            var system32 = Environment.GetFolderPath(Environment.SpecialFolder.System);
+            if (!string.IsNullOrEmpty(system32) && Directory.Exists(system32))
+            {
+                foreach (var file in Directory.EnumerateFiles(system32, "adlx*.dll").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+                {
+                    var version = "";
+                    try { version = System.Diagnostics.FileVersionInfo.GetVersionInfo(file).FileVersion ?? ""; }
+                    catch { }
+
+                    found.Add(new JsonObject { ["file"] = Path.GetFileName(file), ["version"] = version });
+                }
+            }
+        }
+        catch { }
+
+        return new JsonObject
+        {
+            ["adlx"] = found,
+            ["count"] = found.Count,
+            ["note"] = found.Count > 0
+                ? "ADLX is on this machine, so GPU power and frame rate have a documented source; reading them is not built yet."
+                : "No ADLX library found, so GPU power and frame rate have no documented source here. The log says NO DATA for them rather than a zero.",
         };
     }
 

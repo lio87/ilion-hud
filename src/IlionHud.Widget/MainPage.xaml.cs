@@ -341,7 +341,7 @@ namespace IlionHud.Widget
             Guard(PanelSetup, "the MFG Unlocker notes", () => AddMfgNotes(status));
             Guard(PanelSetup, "the FSR 4 row", () => AddFsr4(status));
             Guard(PanelSetup, "the XAX Mode list", () => AddXaxMode(status));
-            Guard(PanelVerify, "the pre-flight checks", AddPreflight);
+            Guard(PanelVerify, "the pre-flight checks", () => AddPreflight(status));
 
             // The design's second header line: the facts a choice depends on, side by side.
             var facts = new List<string>();
@@ -502,11 +502,33 @@ namespace IlionHud.Widget
         /// The checks the widget cannot make itself, kept next to the actions they belong to, plus the two
         /// memory rules for handhelds. Written as things to check, never as detected facts.
         /// </summary>
-        private void AddPreflight()
+        private void AddPreflight(JsonObject status)
         {
             AddSection(PanelVerify, "Before you compare two builds");
             AddPanelInfo(PanelVerify, "Check Adrenalin first",
                 "Radeon Chill and an Adrenalin frame cap both fight the widget's limiter, and Chill switches Anti-Lag off. Turn both off in Adrenalin before a run. The widget cannot read driver settings, so this is a check for you, not a detection.");
+
+            var perf = status.Obj("perf", null);
+            if (perf != null)
+            {
+                var adlx = perf.Arr("adlx", null);
+                var versions = new List<string>();
+                if (adlx != null)
+                {
+                    for (uint i = 0; i < adlx.Count; i++)
+                    {
+                        var item = adlx.GetObjectAt(i);
+                        var file = item.Str("file", "");
+                        var version = item.Str("version", "");
+                        if (file.Length > 0) versions.Add(version.Length > 0 ? file + " " + version : file);
+                    }
+                }
+
+                var perfRow = new HudRow { RowId = "perfadlx", Kind = "info" };
+                perfRow.SetTitle(versions.Count > 0 ? "GPU power and FPS: ADLX found" : "GPU power and FPS: no source on this machine");
+                perfRow.SetSub((versions.Count > 0 ? string.Join(" · ", versions) + ". " : "") + perf.Str("note", ""));
+                PanelVerify.Children.Add(perfRow);
+            }
 
             AddSection(PanelSetup, "Memory and old titles");
             AddPanelInfo(PanelSetup, "UMA budget on a handheld",
