@@ -381,7 +381,7 @@ public static class DirectEngine
     {
         try
         {
-            using var archive = ArchiveFactory.Open(package);
+            using var archive = ArchiveFactory.OpenArchive(package);
             foreach (var file in wanted)
             {
                 var entry = archive.Entries.FirstOrDefault(e =>
