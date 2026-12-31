@@ -1184,6 +1184,26 @@ namespace IlionHud.Widget
                 rows.Add(("opti:pins", "Pinned by this build",
                     pinned.Str("optiscaler", "?") + ", MFG Unlocker " + pinned.Str("mfgUnlocker", "?") + ", FSR 4 " + pinned.Str("fsr4", "?")));
 
+            // What OptiScaler's own log says, so a first run does not need a log hunt to answer
+            // "did FSR 4 actually start here".
+            var log = status.Obj("log", null);
+            if (log != null && log.Bool("present", false))
+            {
+                var upscaler = log.Str("fsrContext", "");
+                if (upscaler.Length == 0) upscaler = log.Str("upscalerSupport", "");
+                if (upscaler.Length == 0) upscaler = "Not in the log yet";
+
+                var plugin = log.Str("plugin", "");
+                rows.Add(("opti:logfsr", "FSR 4, from OptiScaler.log", upscaler));
+                rows.Add(("opti:logplugin", "Plugin, from OptiScaler.log",
+                    plugin.Length > 0 ? plugin : "MFG Unlocker is not mentioned in the log"));
+                rows.Add(("opti:logerr", "Log errors", log.Num("errors", 0).ToString("0")));
+            }
+            else
+            {
+                rows.Add(("opti:logfsr", "FSR 4, from OptiScaler.log", "No log yet: start the game once with the install in place"));
+            }
+
             foreach (var (id, title, value) in rows)
             {
                 var row = new HudRow { RowId = id, Kind = "info" };

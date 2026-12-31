@@ -127,7 +127,73 @@ public static class DirectEngine
         var journal = ReadJournal(exeDir);
         if (journal is not null) result["journal"] = journal;
 
+        result["log"] = LogSummary(exeDir);
+
         return result;
+    }
+
+    // ---------------------------------------------------------------- what the log says
+
+    /// <summary>
+    /// The lines of OptiScaler.log that answer the three questions a first run leaves open: did the
+    /// FSR 4 runtime load, which model did it pick on this chip, and did the frame generation plugin
+    /// load. Read from the file OptiScaler writes itself; nothing here is inferred from a version.
+    /// </summary>
+    public static JsonObject LogSummary(string exeDir)
+    {
+        var path = Path.Combine(exeDir, "OptiScaler.log");
+        if (!File.Exists(path)) return new JsonObject { ["present"] = false };
+
+        string[] lines;
+        try
+        {
+            // The tail is what matters: a long session writes a lot, and the first run's lines are
+            // at the start of it, so the whole file up to a sane ceiling is read.
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var take = (int)Math.Min(stream.Length, 1_048_576);
+            var buffer = new byte[take];
+            stream.ReadExactly(buffer, 0, take);
+            lines = System.Text.Encoding.UTF8.GetString(buffer).Split('\n');
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Could not read OptiScaler.log: " + ex.Message);
+            return new JsonObject { ["present"] = true, ["error"] = ex.Message };
+        }
+
+        string? First(string needle)
+        {
+            foreach (var line in lines)
+                if (line.Contains(needle, StringComparison.OrdinalIgnoreCase))
+                    return Clip(line);
+            return null;
+        }
+
+        var errors = lines.Count(l => l.Contains("error", StringComparison.OrdinalIgnoreCase) ||
+                                      l.Contains("fail", StringComparison.OrdinalIgnoreCase));
+
+        return new JsonObject
+        {
+            ["present"] = true,
+            ["lines"] = lines.Length,
+            ["fsrRuntime"] = First("FSR runtime loaded"),
+            ["fsrContext"] = First("FSR context created"),
+            ["upscalerSupport"] = First("Upscaler support"),
+            ["upscalerDll"] = First("amd_fidelityfx_upscaler_dx12.dll"),
+            ["driverComponent"] = First("amdxcffx64"),
+            ["plugin"] = First("MFGUnlocker") ?? First("plugin"),
+            ["frameGen"] = First("FGOutput") ?? First("FrameGen"),
+            ["errors"] = errors,
+        };
+    }
+
+    private static string Clip(string line)
+    {
+        var text = line.Trim();
+        // OptiScaler stamps every line with a time and level; keep the message readable in a row.
+        var cut = text.IndexOf("] ", StringComparison.Ordinal);
+        if (cut > 0 && cut < 40) text = text.Substring(cut + 2);
+        return text.Length <= 160 ? text : text[..160];
     }
 
     // ---------------------------------------------------------------- install
