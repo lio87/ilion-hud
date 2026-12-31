@@ -116,6 +116,7 @@ public sealed class IlionBackend : IDisposable
         json["frameGen"] = FrameGenLayers(exeDir);
         json["latency"] = LatencyOptions(ini);
         json["fgPath"] = FrameGenPath(ini);
+        json["capability"] = FrameGenCapability(exeDir);
         json["xaxMode"] = XaxModeMap();
 
         // Steam's own Deck rating, when the game is on Steam. Cached for a month; the first
@@ -927,6 +928,61 @@ public sealed class IlionBackend : IDisposable
         catch { }
 
         return "";
+    }
+
+    /// <summary>
+    /// What this game can feed frame generation with, from files that are actually in its folder. This is
+    /// the per-game half of the compatibility ladder: the inputs decide which tier a game is in, and the
+    /// tier decides what the one-button press is allowed to promise. Only presence is reported - a game can
+    /// ship Streamline and still never hand over a HUD-less image, and nothing here guesses at that.
+    /// </summary>
+    private static JsonObject FrameGenCapability(string exeDir)
+    {
+        var inputs = new JsonArray();
+
+        void Found(string name, string file)
+        {
+            inputs.Add(new JsonObject { ["name"] = name, ["file"] = file });
+        }
+
+        bool Has(params string[] candidates) =>
+            candidates.Any(c => File.Exists(Path.Combine(exeDir, c)) || Directory.Exists(Path.Combine(exeDir, c)));
+
+        if (Has("nvngx_dlssg.dll", "sl.interposer.dll", "streamline", @"OptiScaler\streamline"))
+            Found("DLSSG through Streamline", Has("nvngx_dlssg.dll") ? "nvngx_dlssg.dll" : "sl.interposer.dll");
+        if (Has("nvngx_dlss.dll"))
+            Found("DLSS upscaling", "nvngx_dlss.dll");
+        if (Has("libxess.dll", "libxess_dx11.dll"))
+            Found("XeSS", Has("libxess.dll") ? "libxess.dll" : "libxess_dx11.dll");
+        if (Has("amd_fidelityfx_upscaler_dx12.dll", "amd_fidelityfx_framegeneration_dx12.dll", "ffx_fsr3upscaler_x64.dll"))
+            Found("FSR", "amd_fidelityfx_upscaler_dx12.dll");
+
+        // The ladder, as far as files can decide it. The API is not read here, so the two tiers that
+        // depend on it say so instead of guessing.
+        var names = new List<string>();
+        for (var i = 0; i < inputs.Count; i++)
+        {
+            var name = inputs[i] is JsonObject item ? (item["name"]?.GetValue<string>() ?? "") : "";
+            if (name.Length > 0) names.Add(name);
+        }
+
+        var tier = names.Any(n => n.StartsWith("DLSSG", StringComparison.Ordinal)) ? "A"
+            : names.Any(n => n.StartsWith("DLSS", StringComparison.Ordinal)) ? "B"
+            : names.Count > 0 ? "C" : "unknown";
+
+        return new JsonObject
+        {
+            ["inputs"] = inputs,
+            ["count"] = inputs.Count,
+            ["tier"] = tier,
+            ["tierNote"] = tier switch
+            {
+                "A" => "Tier A: the game ships DLSSG, so frame gen can be fed the way the one-button press expects.",
+                "B" => "Tier B: DLSS upscaling only. Frame gen has to be fed from the upscaler or MFG Unlocker's own input, and the HUD fix costs a pass.",
+                "C" => "Tier C: only FSR or XeSS inputs. Frame gen needs a valid depth and velocity image, which is what decides whether it looks right.",
+                _ => "No frame-generation input found in this folder yet. That is normal before ILION is installed, or for a game that ships none.",
+            },
+        };
     }
 
     /// <summary>

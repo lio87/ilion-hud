@@ -142,3 +142,15 @@ vendor-confirmed, but the cost of being wrong is a GPU crash, so the widget guar
 
 No published build writes `Fsr4GpuSupport` at all: the string appears only in prose in this document, in
 one older revision, and in no code path.
+
+## Per-game capability, first slice (31 Dec)
+
+The Frame gen tab now reports what the game folder can actually feed frame generation with, from files
+that are there: DLSSG through Streamline (nvngx_dlssg.dll, sl.interposer.dll, a streamline folder), DLSS
+upscaling (nvngx_dlss.dll), XeSS (libxess*.dll) and FSR (amd_fidelityfx_*). From those it names the
+compatibility tier the game sits in - A with DLSSG, B with DLSS only, C with FSR or XeSS only - and says
+what that tier allows.
+
+What it deliberately does not claim: the graphics API (not read yet, so tiers D and E stay out of the
+report rather than guessed) and whether the game hands over a HUD-less image (not knowable from files).
+Both stay in the plan's step 2/3 work, which needs a session on the device.
