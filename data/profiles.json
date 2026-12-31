@@ -23,19 +23,22 @@
       "mods": []
     },
     "settings": {
-      "Upscalers/Dx12Upscaler": "ffx",
       "FSR/Fsr4Model": "3",
       "FrameGen/Enabled": "true",
       "FrameGen/FGInput": "dlssg",
       "FrameGen/FGOutput": "xefg",
+      "Framerate/AllowedFrameAhead": "1",
       "Framerate/FramerateLimit": "60",
-      "XeFG/InterpolationCount": "2",
+      "Log/LogAsync": "true",
+      "Log/LogLevel": "2",
+      "Upscalers/Dx12Upscaler": "ffx",
+      "XeFG/DynamicAllow1X": "true",
       "XeFG/DynamicMFG": "true",
       "XeFG/FramerateTargetDMFG": "60",
-      "XeFG/DynamicAllow1X": "true",
-      "XeFG/TargetAsCapDMFG": "true",
+      "XeFG/HighResMV": "false",
+      "XeFG/InterpolationCount": "2",
       "XeFG/RoundingDMFG": "0",
-      "Framerate/AllowedFrameAhead": "1"
+      "XeFG/TargetAsCapDMFG": "true"
     },
     "requires": {
       "FGInput=dlssg": "the game ships Streamline + DLSSG; otherwise the host uses FGInput=upscaler",

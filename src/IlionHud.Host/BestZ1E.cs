@@ -51,6 +51,14 @@ public static class BestZ1E
         new("Framerate", "AllowedFrameAhead", "1",
             "One frame of CPU lookahead: more is smoother but adds latency, which is the wrong trade at 17 W"),
 
+        new("XeFG", "HighResMV", "false",
+            "Half-resolution motion vectors: one less thing to move per generated frame, and the default the ini documents"),
+
+        new("Log", "LogLevel", "2",
+            "OptiScaler's default is level 0, which logs once per generated frame and flushes each line to the drive the game lives on"),
+        new("Log", "LogAsync", "true",
+            "With logging on at all, the writes go to a thread instead of the frame path"),
+
         new("fakenvapi", "UseFakenvapi", "true",
             "ILION's own ilion_info.h: with XeFG the output is XeLL, and fakenvapi is what lets it stand in for Reflex"),
         new("fakenvapi", "LowLatencyInput", "auto",
