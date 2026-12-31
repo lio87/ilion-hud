@@ -1885,6 +1885,12 @@ public sealed class IlionBackend : IDisposable
             return Fail("Anti-cheat found in this game (" + string.Join(", ", safety.Markers) +
                         "). The HUD will not modify an anti-cheat protected game.");
 
+        // ILION owns the same files this would replace: one proxy dll, one OptiScaler folder. Two
+        // installers in one game folder is how a working setup gets broken, so this refuses instead.
+        var ilion = SetupEngine.InstalledIlion(exeDir);
+        if (ilion is not null)
+            return Fail($"ILION {ilion} is already installed in this game, and the direct install would replace the same files it owns. Use a game with no ILION install, or take ILION out of this one first.");
+
         var api = DetectedApi(game.Executable);
         var result = DirectEngine.Install(exeDir, game.Name, proxy ?? "dxgi.dll", lossy, api.Contains("vulkan"),
             message => Log.Info(message));
