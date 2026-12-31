@@ -309,6 +309,81 @@
         "8"
       ],
       "best": "auto"
+    },
+    {
+      "id": "hudless",
+      "label": "Disable HUD-less",
+      "sub": "For FG inputs that give no HUD-less image (DLSSG through Nvngx, OptiFG as input): the HUD fix cannot work there, and on Vulkan it fails outright",
+      "section": "FrameGen",
+      "key": "DisableHudless",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "true",
+        "false"
+      ],
+      "best": "auto"
+    },
+    {
+      "id": "fgdebug",
+      "label": "Frame gen debug view",
+      "sub": "Draws the FG overlay (the pink lines) so you can see generated frames are really there",
+      "section": "FrameGen",
+      "key": "DebugView",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "true",
+        "false"
+      ],
+      "best": "auto"
+    },
+    {
+      "id": "xell",
+      "label": "Latency output: XeLL",
+      "sub": "Force XeLL. Only when frame gen is on: it is the path XeFG pairs with",
+      "section": "fakenvapi",
+      "key": "ForceXeLL",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "true",
+        "false"
+      ],
+      "best": "auto"
+    },
+    {
+      "id": "latencyflex",
+      "label": "Latency output: LatencyFlex 2",
+      "sub": "Force LatencyFlex 2 instead of the game's own Reflex. Works on DX11, DX12 and Vulkan",
+      "section": "fakenvapi",
+      "key": "ForceLatencyFlex",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "true",
+        "false"
+      ],
+      "best": "auto"
+    },
+    {
+      "id": "antilag2",
+      "label": "Latency output: Anti-Lag 2",
+      "sub": "Force Anti-Lag 2. It is the one in play when frame gen is off; with XeFG, XeLL takes over",
+      "section": "fakenvapi",
+      "key": "ForceAntiLag2",
+      "kind": "choice",
+      "api": "dx12",
+      "options": [
+        "auto",
+        "true",
+        "false"
+      ],
+      "best": "auto"
     }
   ]
 }

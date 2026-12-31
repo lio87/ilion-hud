@@ -341,6 +341,7 @@ namespace IlionHud.Widget
             Guard(PanelSetup, "the MFG Unlocker notes", () => AddMfgNotes(status));
             Guard(PanelSetup, "the FSR 4 row", () => AddFsr4(status));
             Guard(PanelSetup, "the XAX Mode list", () => AddXaxMode(status));
+            Guard(PanelVerify, "the pre-flight checks", AddPreflight);
 
             // The design's second header line: the facts a choice depends on, side by side.
             var facts = new List<string>();
@@ -430,6 +431,43 @@ namespace IlionHud.Widget
             }
 
             PanelFrameGen.Children.Add(row);
+
+            var latency = status.Obj("latency", null);
+            var available = latency == null ? null : latency.Arr("available", null);
+            if (available != null && available.Count > 0)
+            {
+                var outputs = new List<string>();
+                for (uint i = 0; i < available.Count; i++)
+                {
+                    var name = available.GetObjectAt(i).Str("name", "");
+                    if (name.Length > 0) outputs.Add(name);
+                }
+
+                if (outputs.Count > 0)
+                {
+                    var row2 = new HudRow { RowId = "latencyops", Kind = "info" };
+                    row2.SetTitle("Latency outputs this build offers");
+                    row2.SetSub(string.Join(" · ", outputs) + ". Choose one in the rows below; the rest stay on auto, which keeps the game's own Reflex.");
+                    PanelFrameGen.Children.Add(row2);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The checks the widget cannot make itself, kept next to the actions they belong to, plus the two
+        /// memory rules for handhelds. Written as things to check, never as detected facts.
+        /// </summary>
+        private void AddPreflight()
+        {
+            AddSection(PanelVerify, "Before you compare two builds");
+            AddPanelInfo(PanelVerify, "Check Adrenalin first",
+                "Radeon Chill and an Adrenalin frame cap both fight the widget's limiter, and Chill switches Anti-Lag off. Turn both off in Adrenalin before a run. The widget cannot read driver settings, so this is a check for you, not a detection.");
+
+            AddSection(PanelSetup, "Memory and old titles");
+            AddPanelInfo(PanelSetup, "UMA budget on a handheld",
+                "Start at 6 GB of UMA. Old DX11 titles are fine at 4 GB. Heavy Unreal Engine 5 or Vulkan titles want 7 to 8 GB. The widget does not read the game's budget yet, so set it in Armoury Crate and watch for stutter that clears when you raise it.");
+            AddPanelInfo(PanelSetup, "DX11 games with no DLSS",
+                "FSR 4 and XeFG in those titles need MFG Unlocker's own OptiScaler build, not the stock one. If a DX11 game shows no frame generation at all, that is the reason.");
         }
 
         /// <summary>The keys one press writes, with the reason for each, from the host's own table.</summary>

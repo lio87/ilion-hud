@@ -114,6 +114,7 @@ public sealed class IlionBackend : IDisposable
 
         json["variants"] = FsrVariants(exeDir);
         json["frameGen"] = FrameGenLayers(exeDir);
+        json["latency"] = LatencyOptions(ini);
         json["xaxMode"] = XaxModeMap();
 
         // Steam's own Deck rating, when the game is on Steam. Cached for a month; the first
@@ -857,6 +858,32 @@ public sealed class IlionBackend : IDisposable
         catch { }
 
         return "";
+    }
+
+    /// <summary>
+    /// Which latency outputs this game's own OptiScaler.ini actually offers. A row that names an output
+    /// the build does not have would be a promise the file cannot keep, so the screen lists what exists.
+    /// </summary>
+    private static JsonObject LatencyOptions(IniFile? ini)
+    {
+        var available = new JsonArray();
+        if (ini is not null)
+        {
+            void Check(string name, string section, string key)
+            {
+                var value = ini.Get(section, key);
+                if (!string.IsNullOrEmpty(value))
+                    available.Add(new JsonObject { ["name"] = name, ["key"] = section + "/" + key, ["value"] = value });
+            }
+
+            Check("XeLL", "fakenvapi", "ForceXeLL");
+            Check("LatencyFlex 2", "fakenvapi", "ForceLatencyFlex");
+            Check("Anti-Lag 2", "fakenvapi", "ForceAntiLag2");
+            Check("HUD-less off", "FrameGen", "DisableHudless");
+            Check("FG debug view", "FrameGen", "DebugView");
+        }
+
+        return new JsonObject { ["available"] = available, ["count"] = available.Count };
     }
 
     /// <summary>

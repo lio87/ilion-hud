@@ -70,3 +70,19 @@ says so rather than burying it.
   URL, and `TESTED` only from his own runs.
 - It will not set the power profile, and it will not pretend the 17 W target is enforced.
 - It will not touch a game it has flagged as multiplayer or anti-cheat protected.
+
+## From the gamingdj4u channel study (31 Dec)
+
+- Generated frames: the plain Intel runtime caps non-Intel XeFG at 2X, but MFG Unlocker's XeFG path runs
+  2X/3X/4X on the Ally. `InterpolationCount=2` (3X) stands. On heavy titles at 17 W expect 2X in practice;
+  the channel runs 23 W, so its frame rates must never be quoted as the user's expectation.
+- Latency outputs are now explicit rows when the game's ini has them: XeLL (`fakenvapi/ForceXeLL`),
+  LatencyFlex 2 (`fakenvapi/ForceLatencyFlex`, DX11/DX12/Vulkan) and Anti-Lag 2 (`fakenvapi/ForceAntiLag2`,
+  the one in play when FG is off). All default to auto, which keeps the game's own Reflex; the default is
+  pending his A/B.
+- Proof switches, also rows: `FrameGen/DebugView` (pink lines from the FG path) and the driver's Anti-Lag 2
+  monitor (Alt+Shift+L) which the widget can only tell him to press, since it is not an ini key.
+- `FrameGen/DisableHudless` is offered for FG inputs with no HUD-less image (DLSSG through Nvngx, OptiFG as
+  input): the HUD fix cannot work there and fails outright on Vulkan.
+- AMDNR is out of scope for this widget entirely. He tested it on his Ally X: lagging and ghosting. Not
+  behind a toggle either.
