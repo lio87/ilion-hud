@@ -175,6 +175,12 @@ game ends up on FSR 3 while the widget says FSR 4. ILION set the INT8 path from 
 `Fsr4GpuSupport = 4` explicitly and reports it as a written key. The ILION path still writes none, and
 `IniSafety` still corrects a `1` it finds to `4` on either path.
 
+**Vulkan games take a different frame-gen route, and it is the author's own.** MFG Unlocker's OptiScaler
+page says that with V1.8.2 or a current nightly, a Vulkan game on `FGOutput = XeFG` generates nothing and
+shows no error; the documented route there is `FGOutput = DLSSG` with `FGNvngxReplacement = MFGUnlocker`,
+so the plugin makes the frames and OptiScaler only presents them. The direct install therefore writes
+`xefg` for a DirectX 12 game and switches those two keys when the detected API is Vulkan.
+
 **What a direct install puts where** (from the package's own layout, checked file by file): `OptiScaler.dll`
 renamed to the proxy name beside the game exe; `OptiScaler.ini` at the game root; `OptiScaler\` holding
 the FidelityFX upscaler and frame-generation libraries, `libxess.dll`, `libxess_dx11.dll`, `libxess_fg.dll`,

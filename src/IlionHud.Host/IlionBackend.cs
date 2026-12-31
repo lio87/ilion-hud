@@ -1896,7 +1896,7 @@ public sealed class IlionBackend : IDisposable
             message => Log.Info(message));
         if (result["ok"]?.GetValue<bool>() != true) return result;
 
-        var ini = ApplyEngineIni(game, exeDir, lossy);
+        var ini = ApplyEngineIni(game, exeDir, lossy, api);
 
         var payload = JsonNode.Parse(result["json"]!.GetValue<string>()) as JsonObject ?? new JsonObject();
         payload["ini"] = ini;
@@ -1913,7 +1913,7 @@ public sealed class IlionBackend : IDisposable
     /// one button writes is a key this ini already documents - except the GPU gate, which this
     /// chip needs set and the default leaves on auto.
     /// </summary>
-    private JsonObject ApplyEngineIni(LibraryGame game, string exeDir, bool lossy)
+    private JsonObject ApplyEngineIni(LibraryGame game, string exeDir, bool lossy, string api)
     {
         var path = Path.Combine(exeDir, "OptiScaler.ini");
         var ini = IniFile.Load(path);
@@ -1936,6 +1936,17 @@ public sealed class IlionBackend : IDisposable
         // is no engine, so the widget sets it.
         if (ini.Set(IniSafety.Section, IniSafety.Key, IniSafety.SafeValue, createIfMissing: true))
             changed.Add(IniSafety.Section + "/" + IniSafety.Key);
+
+        // Vulkan is the one case the Z1E recipe is wrong for. MFG Unlocker's own OptiScaler page says
+        // that with V1.8.2 or a current nightly a Vulkan game on FGOutput = XeFG generates nothing and
+        // shows no error; the documented route there is DLSSG output with the plugin making the frames.
+        if (api.Contains("vulkan"))
+        {
+            if (ini.Set("FrameGen", "FGOutput", "dlssg", createIfMissing: true))
+                changed.Add("FrameGen/FGOutput");
+            if (ini.Set("FrameGen", "FGNvngxReplacement", "MFGUnlocker", createIfMissing: true))
+                changed.Add("FrameGen/FGNvngxReplacement");
+        }
 
         // The variant is a file in this path, not a folder name: cyboman's dll is already in place.
         // Saying so in the ini would be a key ILION invented and OptiScaler ignores.
