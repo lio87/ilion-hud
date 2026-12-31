@@ -122,20 +122,67 @@ The dynamic-MFG keys are `XeFG/*`: `InterpolationCount`, `DynamicMFG`, `Framerat
 one-button path worked. Both files now use `XeFG/*`, and the profile no longer writes
 `FSR/Fsr4Preset`, which would change the internal render resolution.
 
-Engine: **ILION, settled by him on 31 Dec** ("keep ILION" - the first of the three plan decisions). No
-fork, no second engine. What that engine actually installs is not a guess: ILION-Setup's own README and
-its Setup screen both name the base - `optiscaler/OptiScaler-nightly` at `nightly-20261009`, commit
-`f6f75dd`, FidelityFX SDK v2.4.0, Streamline 2.14.1 - and `Manifiestos/base-congelada.json` pins the same
-package by URL and SHA-256. A newer ILION release may rebase onto a later nightly; when it does, the
-manifest changes with it and the widget reports the version it detects rather than one it assumes. MFG
-Unlocker 1.8.2's own `docs/optiscaler.md` asks for more than that base provides: it says V1.8.2 works with
-a current OptiScaler 10 nightly, **nightly-20261122 or newer**, that the plugin tabs need a nightly from
-**4 November 2026** on, and that plugins load by default only since **nightly-20261221** (older bases need
-`Plugins/LoadAsiPlugins = true`, which ILION exposes and its own recipe note calls for). Our base,
-nightly-20261009, is older than all three. So the 1.8.2 row is honest about it: the plugin can be placed
-and may load as a dashdogy variant, but its own tab will not appear until ILION's base moves. An earlier
-line in this document claimed 09 Oct satisfied the 04 Nov requirement - that was wrong, and the date
-arithmetic is the reason.
+Engine: **OptiScaler direct, reversed by him on 31 Dec at 17:06** - "If so forget about it, use
+optiscaler directly inside XAX, and link it with cybmon fsr4 lite lossy and xess mfg, like this will
+guarantee all latest". That supersedes the 15:31 "Ok number 1" reading that kept ILION: the engine pin
+is open again, and ILION goes. What replaces it is checked against the authors' own files, not assumed:
+
+- **OptiScaler** `nightly-20261231`, package `OptiScaler_v10.0.1-pre1_20261231_248994c9.7z`,
+  73,086,023 bytes, SHA-256 `b242b9df1a7311bacdc3f0bac102183c1e515133ce45fb84ef038be9a38427c0`.
+  Listed, not guessed: it carries `OptiScaler.dll`, `OptiScaler/amd_fidelityfx_upscaler_dx12.dll`
+  (57.7 MB, the file cyboman's build replaces), `libxess.dll`, `libxess_dx11.dll`, `libxess_fg.dll`,
+  `libxell.dll`, the FidelityFX frame-generation and loader DLLs, `D3D12Core.dll`, Nukem's
+  `dlssg_to_fsr3_amd_is_better.dll`, and a `Licenses/` folder (DirectX, FidelityFX v1 and v2, XeSS).
+  It does **not** carry `fakenvapi.dll` (built in now, the `[fakenvapi]` section) or `amdxcffx64.dll`,
+  which comes from his own AMD driver and is never shipped.
+- **XeSS MFG (MFG Unlocker)** `v1.8.2`, `MFGUnlocker-v1.8.2.zip`, 7,198,261 bytes, placed as
+  `OptiScaler/plugins/MFGUnlocker.asi`. With a nightly this recent all three of its own thresholds are
+  met - nightly-20261122 for V1.8.2, 4 Nov for the plugin tabs, 21 Dec for plugins loading by default -
+  so the tab that could not appear on ILION's base does appear here.
+- **cyboman's FSR 4 Lite lossy** `dll-2026-11-22`, archive `fsr4.1.2-igpu-cyboman-rdna3-2026-11-22.zip`,
+  which is the archive its own table names for Radeon 780M/890M (RDNA 3 and 3.5). Its folder
+  `4.1.2l-lossy` supplies `amd_fidelityfx_upscaler_dx12.dll`, dropped in place of OptiScaler's own copy
+  under `OptiScaler/` (OptiScaler's ini defaults `OptiDllPath=auto` to `.\OptiScaler`). Its README
+  requires the game to already run FSR 4.1.1 - here OptiScaler, with `FSR/Fsr4GpuSupport = 4` and
+  `FSR/Fsr4Model = 3`, the INT8 Lite path that runs on RDNA 3. The archive is a drop-in replacement for
+  AMD's upscaler library and is **not** an add-on MFG Unlocker can load on its own.
+
+ILION's base was `optiscaler/OptiScaler-nightly` at `nightly-20261009`, commit `f6f75dd`, FidelityFX SDK
+v2.4.0, Streamline 2.14.1, pinned by `Manifiestos/base-congelada.json`. That base is what kept MFG
+Unlocker 1.8.2's tab away: it is older than all three thresholds above. The reversal removes the pin, so
+the thresholds stop mattering - and the earlier note in this document that 09 Oct satisfied 04 Nov stays
+withdrawn.
+
+Licences, checked per project: OptiScaler is GPL-3.0 and cyboman's overrides are GPL-2.0. They are
+redistributed as the authors' unmodified files side by side, with their licence texts and a source
+pointer; GPL-2.0 and GPL-3.0 are not merged into one combined work, and this repo's own GPL-3.0 licence
+is unaffected. MFG Unlocker is MIT, and its `NOTICE.md` keeps Intel's terms for the embedded XeSS program
+data plus ImGui, MinHook and Ultimate ASI Loader. The XeSS runtime arrives inside OptiScaler under
+`Licenses/XeSS_LICENSE.txt`, which is also why the plugin route is preferred over XeMFG standalone: that
+one needs Intel's SDK 3.0.2 files supplied separately.
+
+Settled with him on 31 Dec, after the reversal: the default stays **FSR 4 Lite lossy** (his standing
+choice; `4.1.2l-exact` becomes the option), the newest nightly is the pin, and ILION's benchmark is
+rebuilt in XAX later, on top of the FPS and watt reader once his ADLX line is in. Still open, and not a
+choice he has to make now: the newest nightly and the author's own `OptiScaler.dll` (`mfgunlocker-v1.8.2`,
+built on nightly-20261227) cannot both be had - that build adds switching frame generation mid-game and
+the Plugin FG input, at the cost of being a fixed, older commit. The pin is the nightly.
+
+**`FSR/Fsr4GpuSupport` is written on this path, and only on this path.** The ini's own comment says
+auto is "FSR4 for RDNA4, FSR3 for the rest", and this chip is not RDNA 4, so leaving it on auto is how a
+game ends up on FSR 3 while the widget says FSR 4. ILION set the INT8 path from its own GPU detection
+(`IdentifyGpu.cpp`, gfx11), and with no engine in between nobody does: the direct install writes
+`Fsr4GpuSupport = 4` explicitly and reports it as a written key. The ILION path still writes none, and
+`IniSafety` still corrects a `1` it finds to `4` on either path.
+
+**What a direct install puts where** (from the package's own layout, checked file by file): `OptiScaler.dll`
+renamed to the proxy name beside the game exe; `OptiScaler.ini` at the game root; `OptiScaler\` holding
+the FidelityFX upscaler and frame-generation libraries, `libxess.dll`, `libxess_dx11.dll`, `libxess_fg.dll`,
+`libxell.dll`, Nukem's `dlssg_to_fsr3_amd_is_better.dll` and `D3D12_OptiScaler\D3D12Core.dll`; the four
+third-party licence files under `OptiScaler\Licenses\`; `MFGUnlocker.asi` under `OptiScaler\plugins\`;
+and cyboman's `amd_fidelityfx_upscaler_dx12.dll` in place of OptiScaler's own, with the original kept
+beside it as `.optiscaler` so the exact build is one copy away. The Vulkan libraries (73 MB) are only
+placed for a game detected as Vulkan. The whole set is about 225 MB per game folder for DirectX 12.
 
 ## Crashes worth guarding against (31 Dec)
 
@@ -150,8 +197,8 @@ vendor-confirmed, but the cost of being wrong is a GPU crash, so the widget guar
   rows therefore always ask for a restart: `fakenvapi` is in the restart set, so a change there is never
   applied inside a running game.
 
-No published build writes `Fsr4GpuSupport` at all: the string appears only in prose in this document, in
-one older revision, and in no code path.
+No ILION-path build writes `Fsr4GpuSupport` at all. The OptiScaler-direct path does, deliberately and with
+the reason above; `IniSafety` corrects an unsafe `1` on both paths.
 
 ## Per-game capability, first slice (31 Dec)
 

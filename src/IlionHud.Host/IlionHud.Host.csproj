@@ -22,6 +22,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Reading OptiScaler's .7z package. The same version ILION-Setup already restores. -->
+    <PackageReference Include="SharpCompress" Version="0.50.8" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The signed manifests ILION-Setup ships inside its exe. Same files, same origin. -->
     <Content Include="$(IlionSetupDir)\Manifiestos\base-congelada.json" Link="data\base-congelada.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="$(IlionSetupDir)\Setup\Assets\catalogo-2.json" Link="data\catalogo-2.json" CopyToOutputDirectory="PreserveNewest" />

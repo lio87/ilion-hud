@@ -30,10 +30,10 @@ releases. They are not part of this repository or its releases.
 | Component | Author | Licence | What it is |
 |---|---|---|---|
 | [ILION](https://github.com/ENE4S/Optiscaler-ILION) | ENE4S | GPL-3.0 | the upscaler engine that runs inside the game; installed by ILION-Setup's engine |
-| [OptiScaler](https://github.com/optiscaler/OptiScaler) | the OptiScaler team | GPL-3.0 | the upscaler and frame generation ILION is built on |
-| [MFG-Unlocker](https://github.com/dashdogy/MFG-Unlocker) | dashdogy | MIT, with an Intel-derived shader notice | frame generation multiplier, installed through ILION's catalog mods |
-| [fsr4-shader-performance-overrides](https://github.com/zgauthier2000/fsr4-shader-performance-overrides) | zgauthier2000 | GPL-2.0 | FSR 4 "Lite Lossy", downloaded from the author's release and checked against a pinned SHA-256 before it is placed in `ILION\FSR_Versions\4.1.2l-lossy` |
-| [XeSS SDK](https://github.com/intel/xess) | Intel | Intel licence | `libxess_fg.dll` and `libxell.dll`, fetched by ILION's engine as its own dependencies |
+| [OptiScaler](https://github.com/optiscaler/OptiScaler) | the OptiScaler team | GPL-3.0 | the upscaler and frame generation. ILION's engine installs it, and the OptiScaler-direct path installs the author's nightly package itself, checked against a pinned SHA-256 (package and every file placed). Its `Licenses\` folder is carried into `OptiScaler\Licenses\` in the game folder |
+| [MFG-Unlocker](https://github.com/dashdogy/MFG-Unlocker) | dashdogy | MIT, with an Intel-derived shader notice | frame generation multiplier. Through ILION's catalog mods, or as `OptiScaler\plugins\MFGUnlocker.asi` on the direct path, checked against the author's `SHA256SUMS.txt` |
+| [fsr4-shader-performance-overrides](https://github.com/zgauthier2000/fsr4-shader-performance-overrides) | zgauthier2000 | GPL-2.0 | FSR 4 "Lite Lossy", downloaded from the author's release and checked against a pinned SHA-256 before it is placed: `ILION\FSR_Versions\4.1.2l-lossy` on ILION's path, `OptiScaler\amd_fidelityfx_upscaler_dx12.dll` on the direct path, with OptiScaler's own copy kept as `.optiscaler` |
+| [XeSS SDK](https://github.com/intel/xess) | Intel | Intel licence | `libxess_fg.dll` and `libxell.dll`. On ILION's path its engine fetches them; on the direct path they arrive inside the OptiScaler package under `Licenses\XeSS_LICENSE.txt` |
 
 If you redistribute a build of XAX, the GPL-3.0 terms apply to it, and the components above keep
 their own authors' terms.

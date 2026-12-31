@@ -58,6 +58,11 @@ namespace IlionHud.Contract
         public const string CmdSaveKey = "savekey";
         public const string CmdKeyStatus = "keystatus";
 
+        /// <summary>OptiScaler installed by the widget itself, with no ILION in between.</summary>
+        public const string CmdOptiStatus = "optistatus";
+        public const string CmdOptiInstall = "optiinstall";
+        public const string CmdOptiUninstall = "optiuninstall";
+
         /// <summary>Writes the widget's diagnostic report where he can find it: the Desktop.</summary>
         public const string CmdSaveReport = "savereport";
 

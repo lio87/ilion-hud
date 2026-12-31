@@ -338,6 +338,17 @@ internal sealed class Bridge
             case Protocol.CmdKeyStatus:
                 return _backend.KeyStatus();
 
+            case Protocol.CmdOptiStatus:
+                return _backend.EngineStatus();
+
+            case Protocol.CmdOptiInstall:
+                return _backend.EngineInstall(
+                    args?["proxy"]?.GetValue<string>(),
+                    args?["lossy"]?.GetValue<bool>() ?? true);
+
+            case Protocol.CmdOptiUninstall:
+                return _backend.EngineUninstall();
+
             case Protocol.CmdSaveKey:
                 return _backend.SaveKey(args?["token"]?.GetValue<string>());
 

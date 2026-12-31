@@ -1854,6 +1854,122 @@ public sealed class IlionBackend : IDisposable
         return array;
     }
 
+    // ------------------------------------------------------------------ OptiScaler direct
+
+    /// <summary>
+    /// What the widget's own OptiScaler install looks like in this game: files only, plus the pins
+    /// it would install. Nothing here is inferred from ILION, because there is no ILION in this path.
+    /// </summary>
+    public JsonObject EngineStatus()
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null || exeDir is null) return Fail("No game selected.");
+        return Ok(DirectEngine.Status(exeDir));
+    }
+
+    /// <summary>
+    /// Installs OptiScaler, MFG Unlocker and cyboman's FSR 4 Lite lossy with no engine in between.
+    /// ILION's own path is untouched: nothing here reads or writes ILION's folders, so both can be
+    /// compared on the same device until the direct one has been through a game.
+    /// </summary>
+    public JsonObject EngineInstall(string? proxy, bool lossy)
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null) return Fail("No game selected.");
+        if (exeDir is null) return Fail("No game folder.");
+
+        var safety = AntiCheat.Scan(exeDir);
+        if (safety.Protected) return Fail(safety.Problem ?? "This game folder is protected.");
+        if (!safety.Writable) return Fail(safety.Problem ?? "This game folder is not writable.");
+        if (safety.Found)
+            return Fail("Anti-cheat found in this game (" + string.Join(", ", safety.Markers) +
+                        "). The HUD will not modify an anti-cheat protected game.");
+
+        var api = DetectedApi(game.Executable);
+        var result = DirectEngine.Install(exeDir, game.Name, proxy ?? "dxgi.dll", lossy, api.Contains("vulkan"),
+            message => Log.Info(message));
+        if (result["ok"]?.GetValue<bool>() != true) return result;
+
+        var ini = ApplyEngineIni(game, exeDir, lossy);
+
+        var payload = JsonNode.Parse(result["json"]!.GetValue<string>()) as JsonObject ?? new JsonObject();
+        payload["ini"] = ini;
+        payload["api"] = api;
+        payload["message"] = payload["message"]?.GetValue<string>() + " " +
+                             (ini["count"]?.GetValue<int>() > 0
+                                 ? $"XAX Mode written ({ini["count"]} keys). Restart the game to apply it."
+                                 : "XAX Mode was already on.");
+        return Ok(payload);
+    }
+
+    /// <summary>
+    /// The ini half of a direct install. OptiScaler's own file is placed first, so every key the
+    /// one button writes is a key this ini already documents - except the GPU gate, which this
+    /// chip needs set and the default leaves on auto.
+    /// </summary>
+    private JsonObject ApplyEngineIni(LibraryGame game, string exeDir, bool lossy)
+    {
+        var path = Path.Combine(exeDir, "OptiScaler.ini");
+        var ini = IniFile.Load(path);
+        if (ini is null) return new JsonObject { ["count"] = 0, ["error"] = "OptiScaler.ini was not placed." };
+
+        var fgInput = HasDlssg(exeDir) ? BestZ1E.DllsgInput : BestZ1E.UpscalerInput;
+        var changed = new List<string>();
+
+        foreach (var pair in BestZ1E.Map(fgInput, null))
+        {
+            var cut = pair.Key.IndexOf('/');
+            if (cut <= 0) continue;
+            if (ini.Set(pair.Key.Substring(0, cut), pair.Key.Substring(cut + 1), pair.Value, createIfMissing: true))
+                changed.Add(pair.Key);
+        }
+
+        // Auto picks FSR 4 only on RDNA 4 ("Default (auto) is 0 - FSR4 for RDNA4, FSR3 for the rest"
+        // in the ini itself). On this chip FSR 4 runs the INT8 path, which is what 4 asks for, and
+        // 1 is the value that crashes RDNA 3. ILION set this from its own GPU detection; here there
+        // is no engine, so the widget sets it.
+        if (ini.Set(IniSafety.Section, IniSafety.Key, IniSafety.SafeValue, createIfMissing: true))
+            changed.Add(IniSafety.Section + "/" + IniSafety.Key);
+
+        // The variant is a file in this path, not a folder name: cyboman's dll is already in place.
+        // Saying so in the ini would be a key ILION invented and OptiScaler ignores.
+        if (ini.Has("FSR", "Fsr4SrVariant") && ini.Set("FSR", "Fsr4SrVariant", "", createIfMissing: false))
+            changed.Add("FSR/Fsr4SrVariant");
+
+        if (IniSafety.FixUnsafe(ini)) changed.Add(IniSafety.Section + "/" + IniSafety.Key + " (unsafe value corrected)");
+
+        var backup = changed.Count > 0 ? BackupIni(path) : null;
+        if (changed.Count > 0) ini.Save(path);
+
+        var store = ProfileFiles.Load(SetupEngine.GameId(game));
+        store.Active = "default";
+        ProfileFiles.Save(store);
+        _logProfile = "Default (best for Z1E)";
+
+        var written = new JsonArray();
+        foreach (var key in changed) written.Add(JsonValue.Create(key));
+
+        Log.Info($"OptiScaler direct: XAX Mode written to {game.Name}: {changed.Count} key(s).");
+
+        return new JsonObject
+        {
+            ["changed"] = written,
+            ["count"] = changed.Count,
+            ["fgInput"] = fgInput,
+            ["fsr4"] = lossy ? DirectEngine.LossyVariant : "optiscaler's own",
+            ["backup"] = backup,
+        };
+    }
+
+    /// <summary>Takes the widget's own OptiScaler install back out of this game, restoring what it replaced.</summary>
+    public JsonObject EngineUninstall()
+    {
+        var game = CurrentGame(out var exeDir);
+        if (game is null) return Fail("No game selected.");
+        if (exeDir is null) return Fail("No game folder.");
+        return DirectEngine.Uninstall(exeDir, game.Name);
+    }
+
     private static JsonObject Ok(JsonObject payload) => new() { ["ok"] = true, ["json"] = payload.ToJsonString() };
 
     private static JsonObject Fail(string message) => new() { ["ok"] = false, ["error"] = message };
