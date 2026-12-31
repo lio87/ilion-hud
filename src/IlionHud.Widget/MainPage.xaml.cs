@@ -405,19 +405,19 @@ namespace IlionHud.Widget
             if (capability != null)
             {
                 var inputsArr = capability.Arr("inputs", null);
-                var names = new List<string>();
+                var inputNames = new List<string>();
                 if (inputsArr != null)
                 {
                     for (uint i = 0; i < inputsArr.Count; i++)
                     {
-                        var name = inputsArr.GetObjectAt(i).Str("name", "");
-                        if (name.Length > 0) names.Add(name);
+                        var inputName = inputsArr.GetObjectAt(i).Str("name", "");
+                        if (inputName.Length > 0) inputNames.Add(inputName);
                     }
                 }
 
                 var capRow = new HudRow { RowId = "fgcap", Kind = "info" };
                 capRow.SetTitle("What this game can feed frame gen with");
-                capRow.SetSub((names.Count > 0 ? string.Join(" · ", names) + ". " : "") + capability.Str("tierNote", ""));
+                capRow.SetSub((inputNames.Count > 0 ? string.Join(" · ", inputNames) + ". " : "") + capability.Str("tierNote", ""));
                 if (capability.Str("tier", "") == "A") capRow.SetValue("A");
                 PanelFrameGen.Children.Add(capRow);
             }
