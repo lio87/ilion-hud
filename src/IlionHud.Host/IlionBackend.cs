@@ -115,6 +115,7 @@ public sealed class IlionBackend : IDisposable
         json["variants"] = FsrVariants(exeDir);
         json["frameGen"] = FrameGenLayers(exeDir);
         json["latency"] = LatencyOptions(ini);
+        json["fgPath"] = FrameGenPath(ini);
         json["xaxMode"] = XaxModeMap();
 
         // Steam's own Deck rating, when the game is on Steam. Cached for a month; the first
@@ -916,6 +917,26 @@ public sealed class IlionBackend : IDisposable
         catch { }
 
         return "";
+    }
+
+    /// <summary>
+    /// The frame-generation path this game is set to, and whether it is the one he confirmed as the
+    /// snappiest on this chip: DLSSG through Streamline in, XeFG out. Read from the ini, never assumed.
+    /// </summary>
+    private static JsonObject FrameGenPath(IniFile? ini)
+    {
+        var input = ini?.Get("FrameGen", "FGInput") ?? "";
+        var output = ini?.Get("FrameGen", "FGOutput") ?? "";
+
+        var onPath = input.Equals("dlssg", StringComparison.OrdinalIgnoreCase)
+                     && output.Equals("xefg", StringComparison.OrdinalIgnoreCase);
+
+        return new JsonObject
+        {
+            ["input"] = input,
+            ["output"] = output,
+            ["onPath"] = onPath,
+        };
     }
 
     /// <summary>

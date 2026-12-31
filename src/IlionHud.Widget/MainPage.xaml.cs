@@ -432,6 +432,30 @@ namespace IlionHud.Widget
 
             PanelFrameGen.Children.Add(row);
 
+            var path = status.Obj("fgPath", null);
+            if (path != null)
+            {
+                var input = path.Str("input", "");
+                var output = path.Str("output", "");
+                var onPath = path.Bool("onPath", false);
+
+                var pathRow = new HudRow { RowId = "fgpath", Kind = "info" };
+                if (onPath)
+                {
+                    pathRow.SetTitle("On the snappiest path for this chip");
+                    pathRow.SetSub("DLSSG through Streamline in, XeFG out. That is what he measured as the snappiest on the Ally, and it is what XAX Mode writes.");
+                    pathRow.SetValue("ON");
+                }
+                else
+                {
+                    pathRow.SetTitle("Not on the snappiest path");
+                    pathRow.SetSub("Set to " + (input.Length > 0 ? input : "auto") + " in, " + (output.Length > 0 ? output : "auto")
+                        + " out. On this chip the snappiest is DLSSG through Streamline in, XeFG out, which is what XAX Mode writes.");
+                }
+
+                PanelFrameGen.Children.Add(pathRow);
+            }
+
             var latency = status.Obj("latency", null);
             var available = latency == null ? null : latency.Arr("available", null);
             if (available != null && available.Count > 0)
@@ -447,7 +471,7 @@ namespace IlionHud.Widget
                 {
                     var row2 = new HudRow { RowId = "latencyops", Kind = "info" };
                     row2.SetTitle("Latency outputs this build offers");
-                    row2.SetSub(string.Join(" · ", outputs) + ". Choose one in the rows below; the rest stay on auto, which keeps the game's own Reflex.");
+                    row2.SetSub(string.Join(" · ", outputs) + ". Choose one in the rows below; the rest stay on auto, which keeps the game's own Reflex. To see Anti-Lag 2 really working, press Alt+Shift+L in game: its own monitor appears, and the widget cannot press it for you.");
                     PanelFrameGen.Children.Add(row2);
                 }
             }
