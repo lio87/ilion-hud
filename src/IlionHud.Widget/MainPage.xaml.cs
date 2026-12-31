@@ -647,7 +647,7 @@ namespace IlionHud.Widget
             AddAction("act:ziplogs", "Save log bundle", "Zips the log folder to your Desktop", PanelUpscale);
             AddAction("act:addlossy", "Add FSR 4 Lite Lossy", "Downloads the author's build (105 MB), checks its SHA-256, offline games only", PanelUpscale);
             AddAction("act:mfg182", "Add MFG Unlocker 1.8.2 (experimental)",
-                "Its author's newest, installed in its own folder beside the default. XAX Mode keeps installing 1.7.0", PanelUpscale);
+                "Its author's newest, in its own folder beside the default; XAX Mode keeps installing 1.7.0. His notes ask for an OptiScaler nightly from 22 Nov 2026 and the plugin tab needs 4 Nov; the base ILION ships here is nightly-20261009, so it may load as a variant but its own tab will not appear", PanelUpscale);
             AddAction("act:restart", "Restart the game", "Closes it and starts it again so the new setup loads. Save your progress first", PanelUpscale);
 
             AddInfo("3X ceiling", "The multiplier is set to 3X. If the in-game menu stops at 2X, this OptiScaler build does not allow more; the MFG Unlocker is what raises it.");

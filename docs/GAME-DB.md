@@ -128,7 +128,14 @@ its Setup screen both name the base - `optiscaler/OptiScaler-nightly` at `nightl
 `f6f75dd`, FidelityFX SDK v2.4.0, Streamline 2.14.1 - and `Manifiestos/base-congelada.json` pins the same
 package by URL and SHA-256. A newer ILION release may rebase onto a later nightly; when it does, the
 manifest changes with it and the widget reports the version it detects rather than one it assumes. MFG
-Unlocker 1.8.2's plugin tab wants a nightly from 4 Nov 2026 or later, which `nightly-20261009` satisfies.
+Unlocker 1.8.2's own `docs/optiscaler.md` asks for more than that base provides: it says V1.8.2 works with
+a current OptiScaler 10 nightly, **nightly-20261122 or newer**, that the plugin tabs need a nightly from
+**4 November 2026** on, and that plugins load by default only since **nightly-20261221** (older bases need
+`Plugins/LoadAsiPlugins = true`, which ILION exposes and its own recipe note calls for). Our base,
+nightly-20261009, is older than all three. So the 1.8.2 row is honest about it: the plugin can be placed
+and may load as a dashdogy variant, but its own tab will not appear until ILION's base moves. An earlier
+line in this document claimed 09 Oct satisfied the 04 Nov requirement - that was wrong, and the date
+arithmetic is the reason.
 
 ## Crashes worth guarding against (31 Dec)
 
